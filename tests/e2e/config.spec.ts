@@ -31,6 +31,7 @@ test("config: create a session, add and edit an exercise, reorder, delete; fits 
 
   // Dragging an exercise box by its summary reorders it and the order survives a reload.
   await session.locator(".config-sublist summary", { hasText: "Pompes" }).click(); // collapse it so both boxes are on screen
+  await expect(session.locator(".config-sublist details[open]", { hasText: "Pompes" })).toHaveCount(0); // wait for the close animation to end
   await session.locator(".config-sublist summary", { hasText: "Pompes" }).scrollIntoViewIfNeeded();
   const box = async (title: string) => (await session.locator(".config-sublist summary", { hasText: title }).boundingBox())!;
   const [from, to] = [await box("Pompes"), await box("Curl")];
