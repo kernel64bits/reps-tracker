@@ -2,7 +2,7 @@ import { loginToEmail } from "../src/features/auth/identifier";
 import { getAuth } from "../src/server/auth/auth";
 import { getPool } from "../src/server/db/client";
 
-const USAGE = "Usage: npm run user:create -- <login> <password> [name]";
+const USAGE = "Usage: npm run user:create -- <login> <password> [name]  (or set ADMIN_PASSWORD and omit <password>)";
 
 // Account creation is script-only: public sign-up is disabled. Better Auth hashes the password.
 export async function createUser({ email, password, name }: { email: string; password: string; name?: string }) {
@@ -21,7 +21,10 @@ export async function createUser({ email, password, name }: { email: string; pas
 }
 
 if (process.argv[1]?.endsWith("create-user.ts")) {
-  const [email, password, ...nameParts] = process.argv.slice(2);
+  // ADMIN_PASSWORD (set by scripts/admin.sh) keeps the password out of the process argument list.
+  const [email, ...rest] = process.argv.slice(2);
+  const password = process.env.ADMIN_PASSWORD || rest.shift();
+  const nameParts = rest;
   if (!email || !password) throw new Error(USAGE);
   try {
     const user = await createUser({ email, password, name: nameParts.join(" ") || undefined });

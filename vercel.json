@@ -1,0 +1,3 @@
+{
+  "ignoreCommand": "test \"$VERCEL_ENV\" != production"
+}
