@@ -35,7 +35,7 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
   // Client-only toast: closes itself (longer text first for the plain recap).
   useEffect(() => {
     if (!recap) return;
-    const timer = setTimeout(() => setRecap(null), recap.newWeight ? 3000 : 3500);
+    const timer = setTimeout(() => setRecap(null), 3500);
     return () => clearTimeout(timer);
   }, [recap]);
 
@@ -110,17 +110,33 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
 
   return (
     <div className="logger">
+      {recap?.newWeight ? (
+        <span className="confetti" aria-hidden="true">
+          {Array.from({ length: 60 }, (_, i) => (
+            <i
+              key={i}
+              style={{ "--x": `${(i * 37) % 100}%`, "--w": `${6 + (i % 3) * 3}px`, "--h": `${10 + (i % 4) * 3}px`, "--hue": `${i * 47}deg`, "--t": `${1.6 + (i % 5) * 0.2}s`, "--d": `${(i % 10) * 0.08}s` } as React.CSSProperties}
+            />
+          ))}
+        </span>
+      ) : null}
       {recap ? (
-        <button type="button" className={`recap${recap.newWeight ? " recap--new" : ""}`} role="status" onClick={() => setRecap(null)}>
+        <button type="button" className={`recap${recap.newWeight ? " recap--new" : ""}`} role="status" aria-label={formatRecap(recap)} onClick={() => setRecap(null)}>
           {recap.newWeight ? (
-            <>
-              <span className="confetti" aria-hidden="true">
-                {Array.from({ length: 14 }, (_, i) => <i key={i} style={{ "--i": i } as React.CSSProperties} />)}
-              </span>
-              <strong>New weight {recap.newWeight.weight} kg (+{recap.newWeight.gain})</strong>
-            </>
+            <strong>New weight {recap.newWeight.weight} kg (+{recap.newWeight.gain})</strong>
           ) : null}
-          <span>{formatRecap(recap)}</span>
+          <span className="recap-total">
+            {recap.total} <small>reps</small>
+            {recap.totalDelta ? <em className={`recap-delta recap-delta--${recap.totalDelta.tone}`}>{recap.totalDelta.text}</em> : null}
+          </span>
+          <span className="recap-sets">
+            {recap.sets.map((set, i) => (
+              <span key={i}>
+                {set.reps}
+                {set.delta ? <sub className={`recap-delta--${set.delta.tone}`}> {set.delta.text}</sub> : null}
+              </span>
+            ))}
+          </span>
         </button>
       ) : null}
       <p className="logger-progress" aria-live="polite">

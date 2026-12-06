@@ -258,13 +258,13 @@
 }
 .recap {
   position: fixed;
-  top: 12px;
+  top: 50%;
   left: 50%;
   z-index: 20;
   display: grid;
-  gap: 4px;
-  width: min(92vw, 420px);
-  padding: 14px 16px;
+  gap: 8px;
+  width: min(88vw, 360px);
+  padding: 24px 16px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -273,22 +273,57 @@
   color: var(--text);
   font: inherit;
   text-align: center;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   animation: recap-in 0.25s ease-out;
+}
+.recap-total {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.recap-total small {
+  font-size: 1rem;
+  font-weight: 500;
+}
+.recap-delta {
+  margin-left: 8px;
+  font-size: 1.25rem;
+  font-style: normal;
+}
+.recap-sets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.recap-delta--up {
+  color: var(--success);
+}
+.recap-delta--down {
+  color: var(--danger, #c0392b);
 }
 .recap--new {
   border-color: var(--success);
   background: var(--success-soft);
   color: var(--success);
 }
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  overflow: hidden;
+  pointer-events: none;
+}
 .confetti i {
   position: absolute;
-  top: -10px;
-  left: calc(var(--i) * 7%);
-  width: 8px;
-  height: 12px;
-  background: hsl(calc(var(--i) * 47deg) 80% 55%);
-  animation: confetti-fall 1.6s ease-in calc(var(--i) * 0.07s) both;
+  top: -20px;
+  left: var(--x);
+  width: var(--w);
+  height: var(--h);
+  background: hsl(var(--hue) 80% 55%);
+  animation: confetti-fall var(--t) ease-in var(--d) both;
 }
 @keyframes pop {
   50% {
@@ -298,12 +333,12 @@
 @keyframes recap-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -12px);
+    transform: translate(-50%, -50%) scale(0.9);
   }
 }
 @keyframes confetti-fall {
   to {
-    transform: translateY(160px) rotate(540deg);
+    transform: translateY(105vh) rotate(720deg);
     opacity: 0;
   }
 }

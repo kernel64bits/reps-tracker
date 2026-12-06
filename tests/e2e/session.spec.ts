@@ -40,7 +40,7 @@ test("session: start, warmup, start workout, log sets, finish, see it in history
   await expect(page.getByText("Exercise 1/7 · Set 3/3")).toBeVisible();
   await page.getByRole("button", { name: "Validate set" }).click();
   await expect(page.getByText("Exercise 2/7 · Set 1/3")).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Total");
+  await expect(page.getByRole("status")).toContainText("reps");
   await page.getByRole("button", { name: /^1\. Presse/ }).click();
 
   // Reload keeps the logged sets.
