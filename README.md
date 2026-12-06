@@ -10,7 +10,7 @@ Needs Docker with Compose.
 docker compose up --build        # app on http://localhost:3000 (migrations and seed run automatically)
 ```
 
-In a second terminal, create the one account (sign-up is disabled; the password needs 8+ characters):
+In a second terminal, create the one account (sign-up is disabled; any non-empty password is accepted):
 
 ```sh
 docker compose exec app npm run user:create -- you@example.com 'a-long-password'
