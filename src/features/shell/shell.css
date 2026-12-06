@@ -255,3 +255,45 @@
     opacity: 0;
   }
 }
+
+/* Loading state: a thin bar sweeping under the top bar. Delayed 120ms so fast pages never flash it. */
+.shell-loading {
+  position: fixed;
+  top: 56px;
+  right: 0;
+  left: 0;
+  z-index: 25;
+  height: 3px;
+  overflow: hidden;
+  opacity: 0;
+  animation: shell-loading-show 0s linear 120ms forwards;
+  pointer-events: none;
+}
+.shell-loading::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  border-radius: 3px;
+  background: var(--primary);
+  animation: shell-loading-sweep 900ms ease-in-out infinite;
+}
+@keyframes shell-loading-show {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes shell-loading-sweep {
+  from {
+    left: -40%;
+  }
+  to {
+    left: 100%;
+  }
+}
+@media (min-width: 900px) {
+  .shell-loading {
+    left: 240px;
+  }
+}
