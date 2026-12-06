@@ -33,7 +33,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                 <ConfigItem
                   group={`config-exercise-${s.id}`}
                   title={e.title}
-                  brief={`${e.set_count} × ${e.rep_min}-${e.rep_max} reps · +${e.weight_step} kg${e.is_bodyweight ? " · bodyweight" : ""}`}
+                  brief={`${e.set_count} × ${e.rep_min}-${e.rep_max} reps · +${e.weight_step} kg${e.is_bodyweight ? " · bodyweight" : ""}${e.is_assisted ? " · assisted" : ""}`}
                   open={e.id === openExercise}
                 >
                   <ExerciseForm exercise={e} templateId={s.id} setCount={e.set_count} />

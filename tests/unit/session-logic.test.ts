@@ -223,3 +223,33 @@ describe("weightDelta", () => {
     expect(weightDelta(null, { reps: 6, weight: null })).toBeNull();
   });
 });
+
+describe("assisted exercises (less assistance is better)", () => {
+  const sets = (...v: [number, number | null][]) => Object.fromEntries(v.map(([reps, weight], i) => [i + 1, { reps, weight }]));
+  it("flips the tone of the weight chip but keeps the sign", () => {
+    expect(weightDelta(25, { reps: 8, weight: 30 }, true)).toEqual({ text: "−5 kg", tone: "up" });
+    expect(weightDelta(35, { reps: 8, weight: 30 }, true)).toEqual({ text: "+5 kg", tone: "down" });
+    expect(weightDelta(30, { reps: 8, weight: 30 }, true)).toEqual({ text: "=", tone: "same" });
+  });
+  it("suggests less assistance once every set at the least assistance reached rep max", () => {
+    expect(suggestNextLoad(sets([12, 30], [12, 30], [12, 30]), 8, 12, 2.5, true)).toEqual({
+      weight: 27.5, reps: 8, text: "Last time: 12/12/12 with 30 kg assistance → try 27.5 kg × 8",
+    });
+    expect(suggestNextLoad(sets([12, 30], [11, 30]), 8, 12, 2.5, true)).toBeNull();
+    expect(suggestNextLoad(sets([12, 30], [9, 25]), 8, 12, 2.5, true)).toBeNull();
+  });
+  it("never suggests below 0 and stops at 0 assistance", () => {
+    expect(suggestNextLoad(sets([12, 1]), 8, 12, 2.5, true)?.weight).toBe(0);
+    expect(suggestNextLoad(sets([12, 0]), 8, 12, 2.5, true)).toBeNull();
+    expect(suggestNextLoad({}, 8, 12, 2.5, true)).toBeNull();
+  });
+  it("recap flags lower assistance, without volume", () => {
+    const v = (reps: number, weight: number): SetValues => ({ reps, weight });
+    const r = buildRecap({ 1: v(8, 25), 2: v(8, 25) }, { 1: v(8, 30), 2: v(8, 30) }, 2, true);
+    expect(r.newWeight).toEqual({ weight: 25, gain: 5 });
+    expect(r.assisted).toBe(true);
+    expect(r.volume).toBeNull();
+    expect(r.volumeDelta).toBeNull();
+    expect(buildRecap({ 1: v(8, 35) }, { 1: v(8, 30) }, 1, true).newWeight).toBeNull();
+  });
+});

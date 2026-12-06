@@ -134,17 +134,28 @@ export function delta(current: number | null, last: number | null, unit = ""): D
 }
 
 // Weight chip against last time's set: no weight counts as 0 kg (so 0 → 5 kg shows "+5 kg"), nothing when neither side used weight.
-export function weightDelta(current: number | null, last: SetValues | null): Delta | null {
+// Assisted exercises: less assistance is progress, so the sign stays but the tone is flipped.
+export function weightDelta(current: number | null, last: SetValues | null, assisted = false): Delta | null {
   if (!last || (current ?? 0) === 0 && (last.weight ?? 0) === 0) return null;
-  return delta(current ?? 0, last.weight ?? 0, " kg");
+  const d = delta(current ?? 0, last.weight ?? 0, " kg");
+  return d && assisted && d.tone !== "same" ? { ...d, tone: d.tone === "up" ? "down" : "up" } : d;
 }
 
 export type LoadSuggestion = { weight: number; reps: number; text: string };
 
 // "Time to increase": every logged set at the heaviest weight of last session reached repMax.
 // Nothing for no history or when no weight was used (bodyweight).
-export function suggestNextLoad(lastSets: Record<number, SetValues>, repMin: number, repMax: number, weightStep: number): LoadSuggestion | null {
+// Assisted: the best set has the least assistance (no weight = 0), and the suggestion lowers it by one step, never below 0.
+export function suggestNextLoad(lastSets: Record<number, SetValues>, repMin: number, repMax: number, weightStep: number, assisted = false): LoadSuggestion | null {
   const sets = Object.keys(lastSets).map(Number).sort((a, b) => a - b).map((n) => lastSets[n]);
+  if (assisted) {
+    if (sets.length === 0) return null;
+    const least = Math.min(...sets.map((s) => s.weight ?? 0));
+    const atLeast = sets.filter((s) => (s.weight ?? 0) === least);
+    if (least <= 0 || !atLeast.every((s) => s.reps >= repMax)) return null;
+    const weight = Math.max(0, round2(least - weightStep));
+    return { weight, reps: repMin, text: `Last time: ${atLeast.map((s) => s.reps).join("/")} with ${least} kg assistance → try ${weight} kg × ${repMin}` };
+  }
   const weights = sets.flatMap((s) => (s.weight == null ? [] : [s.weight]));
   if (weights.length === 0) return null;
   const top = Math.max(...weights);
@@ -160,30 +171,39 @@ export type Recap = {
   totalDelta: Delta | null;
   volume: number | null; // sum of reps × kg, null when no weight was used
   volumeDelta: Delta | null; // "+48 kg (+9%)" against last session
-  newWeight: { weight: number; gain: number } | null;
+  newWeight: { weight: number; gain: number } | null; // assisted: the lowest assistance, gain = assistance removed
+  assisted: boolean;
 };
 
-// Recap of a finished exercise against the same sets last time. newWeight: heaviest weight beats last session's heaviest.
-export function buildRecap(current: Record<number, SetValues>, lastSets: Record<number, SetValues>, setCount: number): Recap {
+// Recap of a finished exercise against the same sets last time. newWeight: heaviest weight beats last session's heaviest
+// (assisted: lowest assistance beats last session's lowest, and there is no volume).
+export function buildRecap(current: Record<number, SetValues>, lastSets: Record<number, SetValues>, setCount: number, assisted = false): Recap {
   const numbers = Array.from({ length: setCount }, (_, i) => i + 1).filter((n) => current[n]);
   const hasLast = Object.keys(lastSets).length > 0;
   const total = numbers.reduce((sum, n) => sum + current[n].reps, 0);
   const lastTotal = Object.values(lastSets).reduce((sum, s) => sum + s.reps, 0);
   const maxOf = (sets: SetValues[]) => sets.reduce<number | null>((m, s) => (s.weight == null ? m : Math.max(m ?? 0, s.weight)), null);
   const volumeOf = (sets: SetValues[]) => (sets.some((x) => x.weight != null) ? round2(sets.reduce((sum, x) => sum + x.reps * (x.weight ?? 0), 0)) : null);
-  const volume = volumeOf(numbers.map((n) => current[n]));
-  const lastVolume = volumeOf(Object.values(lastSets));
+  const volume = assisted ? null : volumeOf(numbers.map((n) => current[n]));
+  const lastVolume = assisted ? null : volumeOf(Object.values(lastSets));
   const volumeDiff = volume != null && lastVolume != null ? delta(volume, lastVolume, " kg") : null;
   const percent = volumeDiff && lastVolume ? Math.round(((volume! - lastVolume) / lastVolume) * 100) : null;
   const top = maxOf(numbers.map((n) => current[n]));
   const lastTop = maxOf(Object.values(lastSets));
+  const leastOf = (sets: SetValues[]) => (sets.length ? Math.min(...sets.map((s) => s.weight ?? 0)) : null);
+  const least = leastOf(numbers.map((n) => current[n]));
+  const lastLeast = leastOf(Object.values(lastSets));
+  const newWeight = assisted
+    ? least != null && lastLeast != null && least < lastLeast ? { weight: least, gain: round2(lastLeast - least) } : null
+    : top != null && lastTop != null && top > lastTop ? { weight: top, gain: round2(top - lastTop) } : null;
   return {
     sets: numbers.map((n) => ({ reps: current[n].reps, delta: delta(current[n].reps, lastSets[n]?.reps ?? null) })),
     total,
     totalDelta: hasLast ? delta(total, lastTotal) : null,
     volume,
     volumeDelta: volumeDiff && percent != null && volumeDiff.tone !== "same" ? { ...volumeDiff, text: `${volumeDiff.text} (${percent > 0 ? "+" : "−"}${Math.abs(percent)}%)` } : volumeDiff,
-    newWeight: top != null && lastTop != null && top > lastTop ? { weight: top, gain: round2(top - lastTop) } : null,
+    newWeight,
+    assisted,
   };
 }
 

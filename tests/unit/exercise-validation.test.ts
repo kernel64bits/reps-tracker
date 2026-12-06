@@ -25,4 +25,9 @@ describe("parseExercise", () => {
     expect(values.weight_step).toBe(2.5);
     expect(parseExercise(form({ weight_step: "0", is_bodyweight: "on" })).errors.weight_step).toBeDefined();
   });
+  it("rejects an exercise that is both bodyweight and assisted, but needs a step for assisted", () => {
+    expect(parseExercise(form({ is_bodyweight: "on", is_assisted: "on" })).errors.is_assisted).toBeDefined();
+    expect(parseExercise(form({ is_assisted: "on" })).values.is_assisted).toBe(true);
+    expect(parseExercise(form({ is_assisted: "on", weight_step: "" })).errors.weight_step).toBeDefined();
+  });
 });

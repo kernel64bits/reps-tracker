@@ -76,7 +76,7 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
     if (following) select(following, next);
     else select(selected, next);
     if (Array.from({ length: exercise.sets }, (_, i) => next[setKey(exercise.id, i + 1)]).every(Boolean) && selected.set === exercise.sets) {
-      setRecap(buildRecap(currentSets(selected.exercise, next), lastTime[exercise.id] ?? {}, exercise.sets));
+      setRecap(buildRecap(currentSets(selected.exercise, next), lastTime[exercise.id] ?? {}, exercise.sets, exercise.is_assisted));
     }
   }
 
@@ -97,7 +97,7 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
   const setCount = exercise.sets;
   const last = lastTimeFor(lastTime[exercise.id] ?? {}, selected.set);
   const parsed = parseSet(inputs);
-  const suggestion = suggestNextLoad(lastTime[exercise.id] ?? {}, exercise.rep_min, exercise.rep_max, exercise.weight_step);
+  const suggestion = suggestNextLoad(lastTime[exercise.id] ?? {}, exercise.rep_min, exercise.rep_max, exercise.weight_step, exercise.is_assisted);
   const suggestionApplied = suggestion != null && parsed?.weight === suggestion.weight && parsed.reps === suggestion.reps;
   const step = (field: "reps" | "weight", direction: 1 | -1) =>
     setInputs((prev) => ({ ...prev, [field]: stepValue(prev[field], direction, field === "reps" ? 1 : exercise.weight_step) }));
@@ -119,7 +119,7 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
         <button type="button" className="recap-backdrop" aria-label="Close recap" onClick={() => setRecap(null)} />
         <div className={`recap${recap.newWeight ? " recap--new" : ""}`} role="status" aria-label={formatRecap(recap)}>
           {recap.newWeight ? (
-            <strong>New weight {recap.newWeight.weight} kg (+{recap.newWeight.gain})</strong>
+            <strong>{recap.assisted ? `Less assistance ${recap.newWeight.weight} kg (−${recap.newWeight.gain})` : `New weight ${recap.newWeight.weight} kg (+${recap.newWeight.gain})`}</strong>
           ) : null}
           <span className="recap-total">
             {recap.total} <small>reps</small>
@@ -178,7 +178,7 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
             {active ? (
               <div className="logger-body">
                 {ex.description ? <p className="field-hint">{ex.description}</p> : null}
-                <p className="field-hint">Target {ex.rep_min}-{ex.rep_max} reps{ex.is_bodyweight ? " · bodyweight" : ""}</p>
+                <p className="field-hint">Target {ex.rep_min}-{ex.rep_max} reps{ex.is_bodyweight ? " · bodyweight" : ""}{ex.is_assisted ? " · assisted, less is better" : ""}</p>
                 {lastComments[ex.id] ? <p className="logger-note">Last note: {lastComments[ex.id]}</p> : null}
                 <div className="logger-chips">
                   {Array.from({ length: setCount }, (_, i) => i + 1).map((n) => {
@@ -200,7 +200,7 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
                 <p className="logger-last">{last ? `Last time: ${formatSet(last)}` : "Last time: none"}</p>
 
                 <Stepper chip={delta(parsed?.reps ?? null, last?.reps ?? null)} label="Reps" value={inputs.reps} mode="numeric" onChange={(v) => setInputs({ ...inputs, reps: v })} onStep={(d) => step("reps", d)} />
-                <Stepper chip={weightDelta(parsed?.weight ?? null, last)} label={ex.is_bodyweight ? "Added weight (kg, optional)" : "Weight (kg)"} value={inputs.weight} mode="decimal" onChange={(v) => setInputs({ ...inputs, weight: v })} onStep={(d) => step("weight", d)} />
+                <Stepper chip={weightDelta(parsed?.weight ?? null, last, ex.is_assisted)} label={ex.is_bodyweight ? "Added weight (kg, optional)" : ex.is_assisted ? "Assistance (kg)" : "Weight (kg)"} value={inputs.weight} mode="decimal" onChange={(v) => setInputs({ ...inputs, weight: v })} onStep={(d) => step("weight", d)} />
 
                 <div className="field">
                   <label htmlFor="comment">Note for this exercise (optional)</label>

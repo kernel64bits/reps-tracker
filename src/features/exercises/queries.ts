@@ -6,4 +6,5 @@ export type Exercise = {
   rep_max: number;
   weight_step: number;
   is_bodyweight: boolean;
+  is_assisted: boolean;
 };
