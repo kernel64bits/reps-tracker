@@ -13,7 +13,7 @@ docker compose up --build        # app on http://localhost:3000 (migrations and 
 In a second terminal, create the one account (sign-up is disabled; any non-empty password is accepted):
 
 ```sh
-docker compose exec app npm run user:create -- you@example.com 'a-long-password'
+docker compose exec app npm run user:create -- you 'any-password'
 ```
 
 Open http://localhost:3000, sign in, then use a phone-sized window (about 375px wide). Pick session A or B, press **Start**, then **Start workout**, log sets, and **Finish session**; the result is in **History**. Templates and exercises are edited under **Config**. Stop with `docker compose down` (data is kept in a volume; `docker compose down -v` deletes it).

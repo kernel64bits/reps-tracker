@@ -1,12 +1,13 @@
+import { loginToEmail } from "../src/features/auth/identifier";
 import { getAuth } from "../src/server/auth/auth";
 import { getPool } from "../src/server/db/client";
 
-const USAGE = "Usage: npm run user:create -- <email> <password> [name]";
+const USAGE = "Usage: npm run user:create -- <login> <password> [name]";
 
 // Account creation is script-only: public sign-up is disabled. Better Auth hashes the password.
 export async function createUser({ email, password, name }: { email: string; password: string; name?: string }) {
   const ctx = await getAuth().$context;
-  const normalized = email.trim().toLowerCase();
+  const normalized = loginToEmail(email);
   if (password.length < ctx.password.config.minPasswordLength) throw new Error("Password is too short");
   if (await ctx.internalAdapter.findUserByEmail(normalized, { includeAccounts: false })) throw new Error("An account with this email already exists");
   const user = await ctx.internalAdapter.createUser({ email: normalized, name: name ?? normalized, emailVerified: false }, { method: "email-password" });

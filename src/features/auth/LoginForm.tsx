@@ -1,5 +1,6 @@
 "use client";
 
+import { loginToEmail } from "./identifier";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui";
@@ -16,7 +17,7 @@ export function LoginForm() {
     setPending(true);
     setError(null);
     const result = await authClient.signIn.email({
-      email: String(form.get("email") ?? ""),
+      email: loginToEmail(String(form.get("email") ?? "")),
       password: String(form.get("password") ?? ""),
     });
     setPending(false);
@@ -32,8 +33,8 @@ export function LoginForm() {
   return (
     <form className="auth-form" onSubmit={onSubmit} noValidate>
       <div className="field">
-        <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" className="field-control" autoComplete="username" required />
+        <label htmlFor="email">Login</label>
+        <input id="email" name="email" type="text" className="field-control" autoComplete="username" required />
       </div>
       <div className="field">
         <label htmlFor="password">Password</label>
