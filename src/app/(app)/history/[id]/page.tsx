@@ -1,0 +1,59 @@
+import { notFound, redirect } from "next/navigation";
+import { Badge, Button, Card, Page } from "@/components/ui";
+import { correctComment, correctSet } from "@/features/history/actions";
+import { getHistorySets } from "@/features/history/queries";
+import { durations, formatMinutes } from "@/features/sessions/logic";
+import { getSession } from "@/features/sessions/queries";
+import "@/features/sessions/sessions.css";
+import { getPool } from "@/server/db/client";
+
+const dateFormat = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+export default async function HistoryDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const db = getPool();
+  const session = await getSession(db, (await params).id);
+  if (!session) notFound();
+  if (session.status === "open") redirect(`/session/${session.id}`);
+  const groups = await getHistorySets(db, session.id);
+  const d = durations({ startedAt: session.started_at.getTime(), warmupEndedAt: session.warmup_ended_at?.getTime() ?? null, endedAt: session.ended_at?.getTime() ?? null });
+  return (
+    <Page width="narrow">
+      <h1>Session {session.template_name}</h1>
+      <p className="field-hint">
+        {dateFormat.format(session.started_at)}{" "}
+        {session.status === "auto_closed" ? <Badge tone="warning">Auto-closed</Badge> : <Badge tone="success">Finished</Badge>}
+      </p>
+      {d ? (
+        <p className="field-hint">
+          Total {formatMinutes(d.total)}{d.warmup != null ? ` · warmup ${formatMinutes(d.warmup)}` : ""}{d.workout != null ? ` · workout ${formatMinutes(d.workout)}` : ""}
+        </p>
+      ) : null}
+      <Card>
+        {groups.length === 0 ? <p style={{ padding: 16 }}>No sets logged.</p> : null}
+        {groups.map((g) => (
+          <div key={g.exercise_id} className="history-ex">
+            <strong>{g.title}</strong>
+            {g.sets.map((s) => (
+              <form key={s.set_number} action={correctSet} className="history-set">
+                <input type="hidden" name="session_id" value={session.id} />
+                <input type="hidden" name="exercise_id" value={g.exercise_id} />
+                <input type="hidden" name="set_number" value={s.set_number} />
+                <span>Set {s.set_number}</span>
+                <input name="reps" className="field-control" defaultValue={s.reps} inputMode="numeric" aria-label={`${g.title} set ${s.set_number} reps`} />
+                <span>×</span>
+                <input name="weight" className="field-control" defaultValue={s.weight ?? ""} inputMode="decimal" placeholder="kg" aria-label={`${g.title} set ${s.set_number} weight (kg)`} />
+                <Button type="submit" variant="secondary" aria-label={`Save ${g.title} set ${s.set_number}`}>Save</Button>
+              </form>
+            ))}
+            <form action={correctComment}>
+              <input type="hidden" name="session_id" value={session.id} />
+              <input type="hidden" name="exercise_id" value={g.exercise_id} />
+              <input name="comment" className="field-control history-comment" defaultValue={g.comment ?? ""} placeholder="Note" aria-label={`${g.title} note`} />
+              <Button type="submit" variant="secondary" aria-label={`Save ${g.title} note`}>Save note</Button>
+            </form>
+          </div>
+        ))}
+      </Card>
+    </Page>
+  );
+}

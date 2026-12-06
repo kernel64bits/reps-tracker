@@ -1,6 +1,6 @@
 # 008 — History and corrections
 
-Status: todo
+Status: done
 
 Purpose: review and fix past sessions.
 
@@ -13,3 +13,5 @@ Acceptance:
 - e2e: open detail, correct a set.
 
 Dependencies: 007.
+
+Validation: e2e: finish, open history detail (timings, sets, note), correct a set, list shows Finished; 375px. Editing keeps ended_at and logged_at; last-time/prefill read set_log live.

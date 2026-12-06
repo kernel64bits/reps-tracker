@@ -24,7 +24,10 @@ test("config templates: create, add exercise, reorder, change set count", async 
   await expect(rows).toHaveText(["Pompes", "Leg curl"]);
 
   await page.getByLabel("Sets for Pompes").fill("5");
-  await page.locator("form", { has: page.getByLabel("Sets for Pompes") }).getByRole("button", { name: "Set" }).click();
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST"),
+    page.locator("form", { has: page.getByLabel("Sets for Pompes") }).getByRole("button", { name: "Set" }).click(),
+  ]);
   await page.reload();
   await expect(page.getByLabel("Sets for Pompes")).toHaveValue("5");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

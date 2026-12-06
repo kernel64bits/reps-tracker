@@ -14,7 +14,7 @@ test("session: start, warmup, start workout, log sets, finish, see it in history
       await expect(page.getByRole("timer", { name: "Workout time" })).toBeVisible();
     }
     await page.getByRole("button", { name: "Finish session" }).click();
-    await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
+    await expect(page.getByText("Total")).toBeVisible();
     await page.goto("/");
   }
 
@@ -59,5 +59,22 @@ test("session: start, warmup, start workout, log sets, finish, see it in history
 
   await page.getByRole("link", { name: "Resume session" }).click();
   await page.getByRole("button", { name: "Finish session" }).click();
-  await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
+
+  // History detail: timings, sets, note; correct a set.
+  await expect(page.getByRole("heading", { name: "Session B" })).toBeVisible();
+  await expect(page.getByText(/Total .* warmup .* workout/)).toBeVisible();
+  await expect(page.getByLabel(/^Presse.* note$/)).toHaveValue("e2e note");
+  const firstReps = page.getByLabel(/Presse.* set 1 reps/);
+  await firstReps.fill("7");
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST"),
+    page.getByRole("button", { name: /Save Presse.* set 1/ }).click(),
+  ]);
+  await page.reload();
+  await expect(page.getByLabel(/Presse.* set 1 reps/)).toHaveValue("7");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.goto("/history");
+  await expect(page.locator("main li").first()).toContainText("Session B");
+  await expect(page.locator("main li").first()).toContainText("Finished");
 });

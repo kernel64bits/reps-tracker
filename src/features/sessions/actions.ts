@@ -33,7 +33,7 @@ export async function finishSession(form: FormData) {
   await requireSession();
   const id = text(form, "id");
   await getPool().query("UPDATE workout_session SET status = 'finished', ended_at = now() WHERE id = $1 AND status = 'open'", [id]);
-  redirect("/history");
+  redirect(`/history/${id}`);
 }
 
 export type LogSetInput = { sessionId: string; exerciseId: string; setNumber: number; reps: string; weight: string; comment: string };
