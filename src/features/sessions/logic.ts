@@ -133,6 +133,12 @@ export function delta(current: number | null, last: number | null, unit = ""): D
   return { text: `${diff > 0 ? "+" : "−"}${Math.abs(diff)}${unit}`, tone: diff > 0 ? "up" : "down" };
 }
 
+// Weight chip against last time's set: no weight counts as 0 kg (so 0 → 5 kg shows "+5 kg"), nothing when neither side used weight.
+export function weightDelta(current: number | null, last: SetValues | null): Delta | null {
+  if (!last || (current ?? 0) === 0 && (last.weight ?? 0) === 0) return null;
+  return delta(current ?? 0, last.weight ?? 0, " kg");
+}
+
 export type LoadSuggestion = { weight: number; reps: number; text: string };
 
 // "Time to increase": every logged set at the heaviest weight of last session reached repMax.

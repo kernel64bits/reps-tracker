@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  AUTO_CLOSE_AFTER_MS, autoCloseAt, orderForStart, buildRecap, delta, formatRecap, suggestNextLoad, type SetValues, formatClock, lastDoneLabel, lastTimeFor, localDay, nextSet, parseSet, prefill, setKey, stepValue, stopwatch, suggestNextTemplate,
+  AUTO_CLOSE_AFTER_MS, autoCloseAt, orderForStart, buildRecap, delta, formatRecap, suggestNextLoad, weightDelta, type SetValues, formatClock, lastDoneLabel, lastTimeFor, localDay, nextSet, parseSet, prefill, setKey, stepValue, stopwatch, suggestNextTemplate,
 } from "../../src/features/sessions/logic";
 
 const H = AUTO_CLOSE_AFTER_MS;
@@ -206,5 +206,20 @@ describe("orderForStart", () => {
     const out = orderForStart([t("A", 500), t("B", null), t("C", null)], "A");
     expect(out.map((x) => x.id)).toEqual(["A", "B", "C"]);
     expect(orderForStart([t("A", 500), t("B", null), t("C", null)], null).map((x) => x.id)).toEqual(["B", "C", "A"]);
+  });
+});
+
+describe("weightDelta", () => {
+  it("compares against last time's weight", () => {
+    expect(weightDelta(22.5, { reps: 8, weight: 20 })).toEqual({ text: "+2.5 kg", tone: "up" });
+    expect(weightDelta(20, { reps: 8, weight: 20 })).toEqual({ text: "=", tone: "same" });
+  });
+  it("counts no weight as 0 kg", () => {
+    expect(weightDelta(5, { reps: 6, weight: null })).toEqual({ text: "+5 kg", tone: "up" });
+    expect(weightDelta(null, { reps: 6, weight: 10 })).toEqual({ text: "−10 kg", tone: "down" });
+  });
+  it("shows nothing without history or when neither side used weight", () => {
+    expect(weightDelta(5, null)).toBeNull();
+    expect(weightDelta(null, { reps: 6, weight: null })).toBeNull();
   });
 });

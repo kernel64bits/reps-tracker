@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button, Icon } from "@/components/ui";
 import { logSet } from "./actions";
-import { buildRecap, delta, formatRecap, formatSet, lastTimeFor, nextSet, parseSet, prefill, setKey, stepValue, suggestNextLoad, type Delta, type Recap, type SetInputs, type SetValues } from "./logic";
+import { buildRecap, delta, formatRecap, formatSet, lastTimeFor, nextSet, parseSet, prefill, setKey, stepValue, suggestNextLoad, weightDelta, type Delta, type Recap, type SetInputs, type SetValues } from "./logic";
 import type { LoggedSet, PlanExercise } from "./queries";
 
 type Entry = SetValues & { failed: boolean };
@@ -200,7 +200,7 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
                 <p className="logger-last">{last ? `Last time: ${formatSet(last)}` : "Last time: none"}</p>
 
                 <Stepper chip={delta(parsed?.reps ?? null, last?.reps ?? null)} label="Reps" value={inputs.reps} mode="numeric" onChange={(v) => setInputs({ ...inputs, reps: v })} onStep={(d) => step("reps", d)} />
-                <Stepper chip={delta(parsed?.weight ?? null, last?.weight ?? null, " kg")} label={ex.is_bodyweight ? "Added weight (kg, optional)" : "Weight (kg)"} value={inputs.weight} mode="decimal" onChange={(v) => setInputs({ ...inputs, weight: v })} onStep={(d) => step("weight", d)} />
+                <Stepper chip={weightDelta(parsed?.weight ?? null, last)} label={ex.is_bodyweight ? "Added weight (kg, optional)" : "Weight (kg)"} value={inputs.weight} mode="decimal" onChange={(v) => setInputs({ ...inputs, weight: v })} onStep={(d) => step("weight", d)} />
 
                 <div className="field">
                   <label htmlFor="comment">Note for this exercise (optional)</label>
