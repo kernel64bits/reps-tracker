@@ -211,7 +211,7 @@
     display: flex;
   }
   .shell-burger,
-  .shell-topbar-logo,
+  .shell-home.shell-topbar-logo,
   .shell-drawer,
   .shell-backdrop {
     display: none;
@@ -219,4 +219,10 @@
   .shell-content {
     margin-left: 240px;
   }
+}
+
+.shell-home {
+  display: inline-flex;
+  color: inherit;
+  text-decoration: none;
 }

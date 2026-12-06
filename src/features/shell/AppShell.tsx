@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Logo } from "@/components/ui";
@@ -81,7 +82,9 @@ export function AppShell({
 
       <aside className="shell-sidebar">
         <div className="shell-brand">
-          <Logo />
+          <Link href="/" className="shell-home" aria-label="Reps tracker home">
+            <Logo />
+          </Link>
         </div>
         <NavLinks />
       </aside>
@@ -109,7 +112,9 @@ export function AppShell({
             <path d="M4 7h16M4 12h16M4 17h16" />
           </svg>
         </button>
-        <Logo variant="mark" className="shell-topbar-logo" />
+        <Link href="/" className="shell-home shell-topbar-logo" aria-label="Reps tracker home">
+          <Logo />
+        </Link>
         <div className="shell-topbar-spacer" />
         <div className="shell-topbar-user">
           <span className="shell-user-name">{user.name}</span>
@@ -128,7 +133,9 @@ export function AppShell({
         onKeyDown={handleDrawerKeyDown}
       >
         <div className="shell-drawer-header">
-          <Logo />
+          <Link href="/" className="shell-home" aria-label="Reps tracker home" onClick={close}>
+            <Logo />
+          </Link>
           <button
             ref={closeRef}
             type="button"
