@@ -4,7 +4,7 @@ Status: todo
 
 Purpose: create the tables in [data-model](../../docs/data-model.md) and the seed.
 
-Scope: migration for `exercise`, `template`, `template_exercise`, `workout_session`, `set_log`, `session_exercise_comment` with the listed constraints; Better Auth tables; idempotent seed of templates A and B and their exercises per [requirements](../../docs/requirements.md#seed-data).
+Scope: migration for `exercise`, `template`, `template_exercise`, `workout_session`, `set_log` with the listed constraints; Better Auth tables; idempotent seed of templates A and B and their exercises per [requirements](../../docs/requirements.md#seed-data).
 
 Acceptance:
 - Migrations apply on an empty DB and reapplying is a no-op.

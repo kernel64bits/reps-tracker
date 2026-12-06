@@ -36,7 +36,7 @@ Owned by Better Auth (`user`, `session`, `account`, `verification`), created by 
 | position | int not null | order in the template, 1..n |
 | set_count | int not null | check `set_count > 0` |
 
-Primary key `(template_id, exercise_id)` (an exercise appears once per template). Unique `(template_id, position)` deferrable, so up/down swaps work in one transaction.
+Primary key `(template_id, exercise_id)` (an exercise appears once per template). No unique constraint on `(template_id, position)`: an up/down move is two plain updates (a duplicate position would only affect display order).
 
 ## workout_session
 
@@ -62,14 +62,13 @@ Partial unique index on `(status) where status = 'open'`: at most one open sessi
 | reps | int not null | check `>= 0` |
 | weight_kg | numeric(6,2) null | null for bodyweight without added weight |
 | logged_at | timestamptz not null default now() | used for auto-close |
+| comment | text null | optional note for this exercise, shown next time (see below) |
 
 Unique `(session_id, exercise_id, set_number)`; re-validating a set is an upsert on this key (correction). `logged_at` is updated on correction only during the open session.
 
 ## Comment decision
 
-Comment on an exercise within a session: a separate table, not a column on `set_log`, because a comment exists even before any set is logged and one comment per exercise per session avoids repeating text on every set.
-
-`session_exercise_comment(session_id uuid fk cascade, exercise_id uuid fk, comment text not null, primary key (session_id, exercise_id))`. Empty comment = delete the row. "Last comment" for an exercise = the row from the most recent session (by `started_at`) before the current one that has one.
+A nullable `comment` column on `set_log`: no extra table. The user writes the comment on any set of the exercise. "Last comment" for an exercise = the `comment` of the latest non-null `set_log` row of that exercise in a previous session (by `started_at`). A comment on an exercise with no logged sets is not supported (accepted trade-off).
 
 ## Queries worth knowing
 

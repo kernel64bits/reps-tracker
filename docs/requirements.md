@@ -47,7 +47,7 @@ The stopwatch is computed from timestamps (`started_at`, `warmup_ended_at`), nev
 - **Inputs**: reps and weight each have large −/+ buttons (reps step 1, weight step = exercise `weight_step`) and the value is tappable to type it (`inputMode="decimal"`, kg with decimals like 2.5).
 - **Bodyweight** exercises: reps only by default; weight is optional (added weight, left empty = none). Weight is nullable in the database.
 - **Per side** exercises (par main / par jambe) are one entry per set; the note lives in the exercise description.
-- **Comment**: optional free text per exercise per session, shown at the next session for that exercise (see [data model](data-model.md#comment-decision)).
+- **Comment**: optional free text per exercise (stored on the set_log row), shown at the next session for that exercise (see [data model](data-model.md#comment-decision)).
 - **Save failure**: the set stays in page state and shows "Not saved, retry". No offline queue.
 - A logged set can be corrected in place during the session (tap it, change, validate again).
 
