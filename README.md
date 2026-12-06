@@ -2,17 +2,23 @@
 
 A single-user gym rep-tracking app. Next.js, plain `pg`, PostgreSQL, Better Auth (email and password, no public sign-up). Runs locally in Docker; Vercel and Neon later.
 
-## Run locally
+## Try it locally
+
+Needs Docker with Compose.
 
 ```sh
-docker compose up --build        # http://localhost:3000
+docker compose up --build        # app on http://localhost:3000 (migrations and seed run automatically)
 ```
 
-Create the one account (sign-up is disabled):
+In a second terminal, create the one account (sign-up is disabled; the password needs 8+ characters):
 
 ```sh
 docker compose exec app npm run user:create -- you@example.com 'a-long-password'
 ```
+
+Open http://localhost:3000, sign in, then use a phone-sized window (about 375px wide). Pick session A or B, press **Start**, then **Start workout**, log sets, and **Finish session**; the result is in **History**. Templates and exercises are edited under **Config**. Stop with `docker compose down` (data is kept in a volume; `docker compose down -v` deletes it).
+
+Note: `npm run test:e2e` runs against the same local database and leaves a few test sessions and templates behind.
 
 ## Verify
 

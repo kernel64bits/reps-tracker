@@ -10,7 +10,7 @@
 | 006 | [Use mode: session lifecycle](items/006-session-lifecycle.md) | done |
 | 007 | [Use mode: set logging screen](items/007-set-logging.md) | done |
 | 008 | [History and corrections](items/008-history.md) | done |
-| 009 | [PWA manifest](items/009-pwa-manifest.md) | todo |
+| 009 | [PWA manifest](items/009-pwa-manifest.md) | done |
 | 010 | [Deploy to Vercel and Neon](items/010-deploy.md) | todo |
 
 Order: 001 and 002 are being worked on by the scaffold; 003 unblocks everything else; 004/005 before 006/007 so there is a plan to train on (seed covers the minimum).
