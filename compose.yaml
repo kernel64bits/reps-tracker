@@ -1,0 +1,100 @@
+name: reps-tracker
+x-app: &app
+  build:
+    context: .
+    target: development
+  environment: &app-env
+    DATABASE_URL: postgresql://reps:reps@postgres:5432/reps
+    NEXT_TELEMETRY_DISABLED: "1"
+    # Skip npm's end-of-run "new version available" notice; the image's npm is pinned on purpose.
+    NPM_CONFIG_UPDATE_NOTIFIER: "false"
+    # npm 12 prints "npm notice run ..." banners at the default level; warnings and errors still show.
+    NPM_CONFIG_LOGLEVEL: warn
+    TEST_DATABASE_URL: postgresql://reps:reps@postgres:5432/reps_test
+    ALLOW_TEST_DATABASE_RESET: "true"
+    # Local development values only. Never reuse these outside Compose.
+    BETTER_AUTH_SECRET: local-development-only-secret-do-not-deploy
+    BETTER_AUTH_URL: http://localhost:3000
+    BETTER_AUTH_TRUSTED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://web:3000
+    # Local development only. The e2e account is created with npm run user:create.
+    E2E_EMAIL: e2e@example.test
+    E2E_PASSWORD: local-development-only-password
+    # Enables the /dev pages, including /dev/design-system. Local development and CI only; never set on hosted environments.
+    FEATURE_DESIGN_SYSTEM: "true"
+  volumes:
+    - .:/app
+    - dependencies:/app/node_modules
+    - next-cache:/app/.next
+  depends_on:
+    postgres:
+      condition: service_healthy
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: reps
+      POSTGRES_PASSWORD: reps
+      POSTGRES_DB: reps
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./dev/init-databases.sql:/docker-entrypoint-initdb.d/01-test.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reps -d reps"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  migrate:
+    <<: *app
+    command: ["npm", "run", "db:migrate"]
+  app:
+    <<: *app
+    networks:
+      default:
+        aliases: [web]
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      start_period: 20s
+      retries: 30
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  tools:
+    <<: *app
+    profiles: [tools]
+    volumes:
+      - .:/app
+      - dependencies:/app/node_modules
+      - tools-next-cache:/app/.next
+    command: ["npm", "run", "verify"]
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.64.1-noble
+    working_dir: /app
+    profiles: [test]
+    init: true
+    ipc: host
+    environment:
+      PLAYWRIGHT_BASE_URL: http://web:3000
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+      E2E_EMAIL: e2e@example.test
+      E2E_PASSWORD: local-development-only-password
+      # Used only when the e2e container builds and starts the app itself.
+      DATABASE_URL: postgresql://reps:reps@postgres:5432/reps
+    volumes:
+      - .:/app
+      - browser-dependencies:/app/node_modules
+    depends_on:
+      app:
+        condition: service_healthy
+    command: ["sh", "-c", "npm ci && npx playwright test"]
+volumes:
+  dependencies:
+  browser-dependencies:
+  next-cache:
+  tools-next-cache:
+  postgres-data:

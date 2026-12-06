@@ -1,0 +1,33 @@
+.auth-page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 16px;
+}
+
+.auth-card {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+
+.auth-page .auth-card {
+  width: min(100%, 420px);
+}
+
+.auth-form {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.auth-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

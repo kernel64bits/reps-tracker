@@ -1,0 +1,222 @@
+/* App shell: sidebar and top bar on laptop, top bar with a drawer on phone. Breakpoint: 900px. */
+
+/* Skip link: visually hidden until it receives keyboard focus. */
+.shell-skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.shell-skip:focus {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Shared navigation links (sidebar and drawer). */
+.shell-nav-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shell-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.shell-link:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.shell-link--active,
+.shell-link--active:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+/* Signed-in name and role badge: in the drawer on phone, in the top bar on laptop. */
+.shell-user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.shell-user-name {
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.shell-user-link {
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.shell-user-link:hover {
+  text-decoration: underline;
+}
+.shell-drawer .shell-user-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Phone (default): sidebar hidden, sticky top bar, drawer slides in from the left. */
+.shell-sidebar {
+  display: none;
+}
+.shell-topbar-user {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.shell-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.shell-topbar .button {
+  min-height: 44px;
+}
+.shell-topbar-spacer {
+  flex: 1 1 auto;
+}
+.shell-burger,
+.shell-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.shell-burger:hover,
+.shell-close:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.shell-content {
+  min-width: 0;
+}
+
+.shell-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 280px;
+  max-width: 85vw;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  transform: translateX(-100%);
+  visibility: hidden;
+  /* Hide only after the slide-out finishes; show at once, so focus can move into the drawer on open. */
+  transition:
+    transform 140ms ease,
+    visibility 0s linear 140ms;
+}
+.shell-drawer--open {
+  transform: translateX(0);
+  visibility: visible;
+  transition:
+    transform 140ms ease,
+    visibility 0s;
+}
+.shell-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.shell-drawer .shell-user {
+  margin-top: auto;
+}
+.shell-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(36 35 43 / 45%);
+}
+
+/* Laptop: fixed sidebar on the left, top bar to its right, Disconnect at the right end. */
+@media (min-width: 900px) {
+  .shell-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    box-sizing: border-box;
+    width: 240px;
+    padding: 16px;
+    overflow-y: auto;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+  }
+  .shell-topbar {
+    margin-left: 240px;
+    justify-content: flex-end;
+    gap: 16px;
+  }
+  .shell-topbar-user {
+    display: flex;
+  }
+  .shell-burger,
+  .shell-topbar-logo,
+  .shell-drawer,
+  .shell-backdrop {
+    display: none;
+  }
+  .shell-content {
+    margin-left: 240px;
+  }
+}

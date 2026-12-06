@@ -1,0 +1,43 @@
+{
+  "name": "reps-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=26 <27"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 0.0.0.0",
+    "build": "next build",
+    "vercel-build": "export DATABASE_URL=\"$DATABASE_URL_UNPOOLED\" && npm run db:migrate && npm run build",
+    "start": "next start --hostname 0.0.0.0",
+    "check": "tsc --noEmit && eslint .",
+    "test": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "playwright test",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "user:create": "tsx scripts/create-user.ts",
+    "verify": "npm run check && npm test && npm run build",
+    "verify:all": "npm run verify && npm run test:integration && npm run test:e2e"
+  },
+  "dependencies": {
+    "better-auth": "1.7.14",
+    "next": "16.5.0",
+    "pg": "^8.16.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@types/node": "^26.0.0",
+    "@types/pg": "^8.15.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "16.5.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0"
+  },
+  "type": "module"
+}
