@@ -1,0 +1,96 @@
+// Pure rules for sessions: no database, no clock. Times are epoch milliseconds.
+
+export const AUTO_CLOSE_AFTER_MS = 60 * 60 * 1000;
+
+// Returns the time an open session must be closed at, or null while it is still active.
+export function autoCloseAt(startedAt: number, lastLoggedAt: number | null, now: number): number | null {
+  const lastActivity = lastLoggedAt ?? startedAt;
+  return now - lastActivity > AUTO_CLOSE_AFTER_MS ? lastActivity : null;
+}
+
+export type Phase = "warmup" | "workout";
+
+// Stopwatch of an open session, derived from stored timestamps only.
+export function stopwatch(s: { startedAt: number; warmupEndedAt: number | null }, now: number): { phase: Phase; ms: number } {
+  return s.warmupEndedAt == null
+    ? { phase: "warmup", ms: Math.max(0, now - s.startedAt) }
+    : { phase: "workout", ms: Math.max(0, now - s.warmupEndedAt) };
+}
+
+export function formatClock(ms: number) {
+  const total = Math.floor(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const mm = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+  const ss = String(total % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+export type SetValues = { reps: number; weight: number | null };
+export type SetInputs = { reps: string; weight: string };
+
+export const show = (n: number | null) => (n == null ? "" : String(n));
+
+// Last session's values for set N, or its last set when it had fewer sets.
+export function lastTimeFor(lastSets: Record<number, SetValues>, setNumber: number): SetValues | null {
+  if (lastSets[setNumber]) return lastSets[setNumber];
+  const numbers = Object.keys(lastSets).map(Number);
+  return numbers.length ? lastSets[Math.max(...numbers)] : null;
+}
+
+// Inputs shown for a set:
+// already logged here -> its values (correction); set N>1 after a logged set N-1 -> carry that forward;
+// else last session's set N; else rep_min and no weight.
+export function prefill(
+  setNumber: number,
+  current: Record<number, SetValues>,
+  lastSets: Record<number, SetValues>,
+  repMin: number,
+): SetInputs {
+  const source = current[setNumber] ?? (setNumber > 1 ? current[setNumber - 1] : undefined) ?? lastTimeFor(lastSets, setNumber);
+  return source ? { reps: String(source.reps), weight: show(source.weight) } : { reps: String(repMin), weight: "" };
+}
+
+// Value after pressing -/+; typed commas are accepted, never below 0, no float noise.
+export function stepValue(text: string, direction: 1 | -1, step: number): string {
+  const current = Number(text.replace(",", "."));
+  const base = Number.isFinite(current) ? current : 0;
+  return String(Math.max(0, Math.round((base + direction * step) * 100) / 100));
+}
+
+// Parses typed reps/weight; weight may be empty (null). Returns null when invalid.
+export function parseSet(inputs: SetInputs): SetValues | null {
+  const repsText = inputs.reps.trim().replace(",", ".");
+  const reps = repsText === "" ? NaN : Number(repsText);
+  const weightText = inputs.weight.trim().replace(",", ".");
+  const weight = weightText === "" ? null : Number(weightText);
+  if (!Number.isInteger(reps) || reps < 0 || reps > 1000) return null;
+  if (weight != null && (!Number.isFinite(weight) || weight < 0 || weight > 9999)) return null;
+  return { reps, weight };
+}
+
+export const setKey = (exerciseId: string, n: number) => `${exerciseId}:${n}`;
+
+// Next set to do: the first unlogged set after `from` (exercise order, then set order), else the first unlogged one.
+export function nextSet(plan: { id: string; sets: number }[], done: Set<string>, from?: { exercise: number; set: number }) {
+  const all = plan.flatMap((e, exercise) => Array.from({ length: e.sets }, (_, i) => ({ exercise, set: i + 1, key: setKey(e.id, i + 1) })));
+  const open = all.filter((s) => !done.has(s.key));
+  const after = from ? open.find((s) => s.exercise > from.exercise || (s.exercise === from.exercise && s.set > from.set)) : undefined;
+  return after ?? open[0] ?? null;
+}
+
+export function durations(s: { startedAt: number; warmupEndedAt: number | null; endedAt: number | null }) {
+  if (s.endedAt == null) return null;
+  return {
+    total: s.endedAt - s.startedAt,
+    warmup: s.warmupEndedAt == null ? null : Math.min(s.warmupEndedAt, s.endedAt) - s.startedAt,
+    workout: s.warmupEndedAt == null ? null : Math.max(0, s.endedAt - s.warmupEndedAt),
+  };
+}
+
+export function formatMinutes(ms: number) {
+  const min = Math.round(ms / 60000);
+  return min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}` : `${min} min`;
+}
+
+// "10×20 kg", or just "10" without weight.
+export const formatSet = (v: SetValues) => (v.weight == null ? String(v.reps) : `${v.reps}×${v.weight} kg`);

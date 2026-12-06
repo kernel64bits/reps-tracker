@@ -7,7 +7,7 @@
 | 003 | [Schema, migrations and seed](items/003-schema-and-seed.md) | done |
 | 004 | [Config: exercises](items/004-config-exercises.md) | done |
 | 005 | [Config: templates](items/005-config-templates.md) | done |
-| 006 | [Use mode: session lifecycle](items/006-session-lifecycle.md) | todo |
+| 006 | [Use mode: session lifecycle](items/006-session-lifecycle.md) | done |
 | 007 | [Use mode: set logging screen](items/007-set-logging.md) | todo |
 | 008 | [History and corrections](items/008-history.md) | todo |
 | 009 | [PWA manifest](items/009-pwa-manifest.md) | todo |

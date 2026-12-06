@@ -1,0 +1,193 @@
+.home-actions {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.stopwatch {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--primary-soft);
+  border-radius: var(--radius);
+  color: var(--primary);
+}
+.stopwatch-phase {
+  font-weight: 600;
+}
+.stopwatch-time {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.session-actions {
+  display: grid;
+  gap: 12px;
+}
+.session-actions .button {
+  width: 100%;
+}
+.logger {
+  display: grid;
+  gap: 10px;
+}
+.logger-progress {
+  margin: 0;
+  font-weight: 600;
+}
+.logger-failed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 600;
+}
+.logger-ex {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.logger-ex--active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-soft);
+}
+.logger-ex-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.logger-body {
+  display: grid;
+  gap: 14px;
+  padding: 0 16px 16px;
+}
+.logger-body p {
+  margin: 0;
+}
+.logger-note {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--text-small);
+}
+.logger-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.logger-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+}
+.logger-chip--done {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.logger-chip--failed {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.logger-chip--current {
+  border: 2px solid var(--primary);
+}
+.logger-last {
+  font-weight: 600;
+  color: var(--muted);
+}
+.stepper {
+  display: grid;
+  gap: 6px;
+}
+.stepper-label {
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+.stepper-row {
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  gap: 8px;
+}
+.stepper-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--primary);
+}
+.stepper-btn:active {
+  background: var(--primary-soft);
+}
+.stepper-input {
+  min-width: 0;
+  min-height: 56px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+.logger-validate {
+  width: 100%;
+}
+.history-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.history-set .field-control {
+  width: 84px;
+  text-align: center;
+}
+.history-ex {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.history-ex:last-child {
+  border-bottom: 0;
+}
+.history-ex form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.history-comment {
+  flex: 1 1 160px;
+}

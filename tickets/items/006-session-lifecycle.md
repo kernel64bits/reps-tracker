@@ -1,6 +1,6 @@
 # 006 — Use mode: session lifecycle
 
-Status: todo
+Status: done
 
 Purpose: start, time and finish a session.
 
@@ -13,3 +13,5 @@ Acceptance:
 - Config remains reachable mid-session.
 
 Dependencies: 003, 005 (seed is enough to start).
+
+Validation: unit tests (auto-close boundary, stopwatch phases), integration test of the loader closing stale sessions, verify; e2e covers start, warmup, reload, start workout, finish, config mid-session.
