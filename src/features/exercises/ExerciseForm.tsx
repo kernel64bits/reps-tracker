@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/ui";
 import { saveExercise } from "./actions";
 import type { Exercise } from "./queries";
@@ -9,6 +9,7 @@ import type { Exercise } from "./queries";
 export function ExerciseForm({ exercise, templateId, setCount }: { exercise: Exercise; templateId: string; setCount: number }) {
   const [state, action, pending] = useActionState(saveExercise, null);
   const uid = useId(); // several forms can be on one page (one per expanded row)
+  const [bodyweight, setBodyweight] = useState(() => (state?.values ? state.values.is_bodyweight === "on" : exercise.is_bodyweight));
   const errors: Record<string, string | undefined> = state?.errors ?? {};
   // After a failed submit show what was typed; otherwise the saved values (or defaults for a new exercise).
   const v = (name: string, saved: unknown) => state?.values?.[name] ?? String(saved);
@@ -39,10 +40,10 @@ export function ExerciseForm({ exercise, templateId, setCount }: { exercise: Exe
         {field("rep_min", "Recommended min reps", { inputMode: "numeric" })}
         {field("rep_max", "Recommended max reps", { inputMode: "numeric" })}
       </div>
-      {field("weight_step", "Weight increment (kg)", { inputMode: "decimal" })}
+      {field("weight_step", bodyweight ? "Weight increment (kg, optional)" : "Weight increment (kg)", { inputMode: "decimal" })}
       {field("set_count", "Sets in this session", { inputMode: "numeric" })}
       <label className="check-label">
-        <input type="checkbox" name="is_bodyweight" defaultChecked={state?.values ? state.values.is_bodyweight === "on" : exercise.is_bodyweight} />
+        <input type="checkbox" name="is_bodyweight" checked={bodyweight} onChange={(e) => setBodyweight(e.target.checked)} />
         Bodyweight exercise
       </label>
       <div className="exercise-form-actions">

@@ -6,19 +6,22 @@ export type ExerciseValues = {
   weight_step: number;
   is_bodyweight: boolean;
 };
+export const DEFAULT_WEIGHT_STEP = 2.5;
 export type ExerciseErrors = Partial<Record<"title" | "rep_min" | "rep_max" | "weight_step", string>>;
 
 // Parses the raw form fields; returns either clean values or field errors.
 export function parseExercise(form: FormData): { values: ExerciseValues; errors: ExerciseErrors } {
   const text = (name: string) => String(form.get(name) ?? "").trim();
   const num = (name: string) => (text(name) === "" ? NaN : Number(text(name).replace(",", ".")));
+  const isBodyweight = form.get("is_bodyweight") === "on";
   const values: ExerciseValues = {
     title: text("title"),
     description: text("description"),
     rep_min: num("rep_min"),
     rep_max: num("rep_max"),
-    weight_step: num("weight_step"),
-    is_bodyweight: form.get("is_bodyweight") === "on",
+    // Optional for bodyweight exercises (added weight only): an empty field falls back to the default.
+    weight_step: isBodyweight && text("weight_step") === "" ? DEFAULT_WEIGHT_STEP : num("weight_step"),
+    is_bodyweight: isBodyweight,
   };
   const errors: ExerciseErrors = {};
   if (!values.title) errors.title = "Title is required.";

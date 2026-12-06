@@ -19,4 +19,10 @@ describe("parseExercise", () => {
     expect(parseExercise(form({ weight_step: "0" })).errors.weight_step).toBeDefined();
     expect(parseExercise(form({ weight_step: "" })).errors.weight_step).toBeDefined();
   });
+  it("makes the weight step optional for a bodyweight exercise", () => {
+    const { values, errors } = parseExercise(form({ weight_step: "", is_bodyweight: "on" }));
+    expect(errors).toEqual({});
+    expect(values.weight_step).toBe(2.5);
+    expect(parseExercise(form({ weight_step: "0", is_bodyweight: "on" })).errors.weight_step).toBeDefined();
+  });
 });
