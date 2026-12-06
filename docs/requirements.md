@@ -25,7 +25,7 @@ reps-tracker is a personal gym rep tracker. One user, about 3 sessions a week, u
 
 ### Session flow
 
-1. Home `/`: if a session is open, show "Resume"; otherwise list templates to choose from.
+1. Home `/`: if a session is open, show "Resume"; otherwise one card per template, in order: its exercises with set counts, "Last done: today / yesterday / N days ago / never" (calendar days, from the latest finished session), and **Start**. The suggested next template (the one after the latest finished session's template, A, B, C, A...; the first one with no history) gets a "Suggested next" badge and the primary button.
 2. Choose a template, press **Start**: the session is created and a stopwatch starts in the **warmup** phase.
 3. Press **Start workout**: warmup ends (`warmup_ended_at`), the stopwatch now shows workout time.
 4. Log sets exercise by exercise (below).

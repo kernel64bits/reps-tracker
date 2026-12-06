@@ -1,14 +1,13 @@
-import { Card, LinkButton, Page, Button } from "@/components/ui";
+import { Badge, Button, Card, LinkButton, Page } from "@/components/ui";
 import { startSession } from "@/features/sessions/actions";
-import { getOpenSession } from "@/features/sessions/queries";
+import { getOpenSession, getStartChoices } from "@/features/sessions/queries";
 import "@/features/sessions/sessions.css";
-import { listTemplates } from "@/features/templates/queries";
 import { getPool } from "@/server/db/client";
 
 export default async function HomePage() {
   const db = getPool();
   const open = await getOpenSession(db);
-  const templates = open ? [] : await listTemplates(db);
+  const choices = open ? null : await getStartChoices(db);
   return (
     <Page width="narrow">
       <h1>Reps tracker</h1>
@@ -18,15 +17,34 @@ export default async function HomePage() {
           <LinkButton href={`/session/${open.id}`} size="large">Resume session</LinkButton>
         </Card>
       ) : (
-        <Card className="home-actions">
-          <p>Start a session</p>
-          {templates.map((t) => (
-            <form key={t.id} action={startSession}>
-              <input type="hidden" name="template_id" value={t.id} />
-              <Button type="submit" className="button--large" style={{ width: "100%" }}>Start session {t.name}</Button>
-            </form>
-          ))}
-        </Card>
+        <section className="start-list" aria-label="Start a session">
+          <h2>Start a session</h2>
+          {choices!.templates.map((t) => {
+            const suggested = t.id === choices!.suggestedId;
+            return (
+              <Card key={t.id} className="start-card">
+                <div className="start-card-head">
+                  <h3>{t.name}</h3>
+                  {suggested && <Badge tone="violet">Suggested next</Badge>}
+                </div>
+                <ul className="start-exercises">
+                  {t.exercises.map((e) => (
+                    <li key={e.title}>
+                      {e.title} <span>· {e.set_count} {e.set_count === 1 ? "set" : "sets"}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="start-last">{t.lastDone}</p>
+                <form action={startSession}>
+                  <input type="hidden" name="template_id" value={t.id} />
+                  <Button type="submit" variant={suggested ? "primary" : "secondary"} className="button--large" style={{ width: "100%" }}>
+                    Start session {t.name}
+                  </Button>
+                </form>
+              </Card>
+            );
+          })}
+        </section>
       )}
     </Page>
   );

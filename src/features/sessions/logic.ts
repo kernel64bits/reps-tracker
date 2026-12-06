@@ -94,3 +94,27 @@ export function formatMinutes(ms: number) {
 
 // "10×20 kg", or just "10" without weight.
 export const formatSet = (v: SetValues) => (v.weight == null ? String(v.reps) : `${v.reps}×${v.weight} kg`);
+
+// Rotation A, B, C, A...: the template after the one of the latest finished session (ids in template position order).
+// No history, or that template is missing (deleted): the first template.
+export function suggestNextTemplate(templateIds: string[], lastTemplateId: string | null): string | null {
+  if (templateIds.length === 0) return null;
+  const last = lastTemplateId == null ? -1 : templateIds.indexOf(lastTemplateId);
+  return templateIds[(last + 1) % templateIds.length];
+}
+
+// Calendar day (YYYY-MM-DD) of an instant in the given time zone.
+export function localDay(ms: number, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(ms);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+// "Last done" text from the latest finished session of a template, counted in calendar days.
+export function lastDoneLabel(lastStartedAt: number | null, now: number, timeZone: string): string {
+  if (lastStartedAt == null) return "Last done: never";
+  const days = Math.round((Date.parse(localDay(now, timeZone)) - Date.parse(localDay(lastStartedAt, timeZone))) / 86_400_000);
+  if (days <= 0) return "Last done: today";
+  if (days === 1) return "Last done: yesterday";
+  return `Last done: ${days} days ago`;
+}

@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
-import { autoCloseAt, type SetValues } from "./logic";
+import { listTemplates } from "../templates/queries";
+import { autoCloseAt, lastDoneLabel, suggestNextTemplate, type SetValues } from "./logic";
 
 export type Session = {
   id: string;
@@ -102,4 +103,34 @@ export async function getLastComments(db: Pool, exerciseIds: string[], currentSe
     [exerciseIds, currentSessionId],
   );
   return Object.fromEntries(rows.map((r) => [r.exercise_id, r.comment]));
+}
+
+// Home screen when no session is open: templates in order, with their exercises, last-done text and the rotation suggestion.
+export async function getStartChoices(db: Pool, now = new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  const templates = await listTemplates(db);
+  const { rows: exercises } = await db.query<{ template_id: string; title: string; set_count: number }>(
+    `SELECT te.template_id, e.title, te.set_count FROM template_exercise te JOIN exercise e ON e.id = te.exercise_id
+     ORDER BY te.position, e.title`,
+  );
+  // Latest finished (non-open) session of each template.
+  const { rows: lastDone } = await db.query<{ template_id: string; started_at: Date }>(
+    `SELECT DISTINCT ON (template_id) template_id, started_at FROM workout_session
+     WHERE status <> 'open' ORDER BY template_id, started_at DESC`,
+  );
+  const latest = lastDone.reduce<{ template_id: string; started_at: Date } | null>(
+    (best, r) => (!best || r.started_at > best.started_at ? r : best),
+    null,
+  );
+  const suggestedId = suggestNextTemplate(templates.map((t) => t.id), latest?.template_id ?? null);
+  return {
+    suggestedId,
+    templates: templates.map((t) => {
+      const done = lastDone.find((r) => r.template_id === t.id);
+      return {
+        ...t,
+        exercises: exercises.filter((e) => e.template_id === t.id),
+        lastDone: lastDoneLabel(done ? done.started_at.getTime() : null, now.getTime(), timeZone),
+      };
+    }),
+  };
 }

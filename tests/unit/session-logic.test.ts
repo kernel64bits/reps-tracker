@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  AUTO_CLOSE_AFTER_MS, autoCloseAt, formatClock, lastTimeFor, nextSet, parseSet, prefill, setKey, stepValue, stopwatch,
+  AUTO_CLOSE_AFTER_MS, autoCloseAt, formatClock, lastDoneLabel, lastTimeFor, localDay, nextSet, parseSet, prefill, setKey, stepValue, stopwatch, suggestNextTemplate,
 } from "../../src/features/sessions/logic";
 
 const H = AUTO_CLOSE_AFTER_MS;
@@ -78,5 +78,53 @@ describe("nextSet", () => {
     const done = new Set([setKey("a", 2), setKey("b", 1), setKey("b", 2)]);
     expect(nextSet(plan, done, { exercise: 1, set: 2 })).toMatchObject({ exercise: 0, set: 1 });
     expect(nextSet(plan, new Set([setKey("a", 1), setKey("a", 2), setKey("b", 1), setKey("b", 2)]))).toBeNull();
+  });
+});
+
+describe("suggestNextTemplate", () => {
+  const ids = ["a", "b", "c"];
+  it("suggests the template after the last finished one", () => {
+    expect(suggestNextTemplate(ids, "a")).toBe("b");
+    expect(suggestNextTemplate(ids, "b")).toBe("c");
+  });
+  it("wraps around to the first template after the last one", () => {
+    expect(suggestNextTemplate(ids, "c")).toBe("a");
+  });
+  it("suggests the first template without history", () => {
+    expect(suggestNextTemplate(ids, null)).toBe("a");
+  });
+  it("suggests the first template when the last template is missing", () => {
+    expect(suggestNextTemplate(ids, "deleted")).toBe("a");
+  });
+  it("suggests nothing when there are no templates", () => {
+    expect(suggestNextTemplate([], "a")).toBeNull();
+  });
+});
+
+describe("lastDoneLabel", () => {
+  const NOON = Date.UTC(2026, 11, 6, 12);
+  const DAY = 86_400_000;
+  it("says never without a finished session", () => {
+    expect(lastDoneLabel(null, NOON, "UTC")).toBe("Last done: never");
+  });
+  it("counts calendar days, not 24-hour periods", () => {
+    expect(lastDoneLabel(NOON, NOON, "UTC")).toBe("Last done: today");
+    expect(lastDoneLabel(Date.UTC(2026, 11, 6, 0, 5), NOON, "UTC")).toBe("Last done: today");
+    expect(lastDoneLabel(Date.UTC(2026, 11, 5, 23, 55), NOON, "UTC")).toBe("Last done: yesterday");
+    expect(lastDoneLabel(NOON - 7 * DAY, NOON, "UTC")).toBe("Last done: 7 days ago");
+  });
+  it("uses the given time zone for the calendar day", () => {
+    // 23:30 UTC on Dec 5 is already Dec 6 in Paris (UTC+1).
+    const lateUtc = Date.UTC(2026, 11, 5, 23, 30);
+    expect(lastDoneLabel(lateUtc, NOON, "UTC")).toBe("Last done: yesterday");
+    expect(lastDoneLabel(lateUtc, NOON, "Europe/Paris")).toBe("Last done: today");
+  });
+});
+
+describe("localDay", () => {
+  it("returns the calendar day in the time zone", () => {
+    const instant = Date.UTC(2026, 11, 5, 23, 30);
+    expect(localDay(instant, "UTC")).toBe("2026-12-05");
+    expect(localDay(instant, "Asia/Tokyo")).toBe("2026-12-06");
   });
 });
