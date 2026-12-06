@@ -1,4 +1,4 @@
-// Single-user app: the login can be any text ("ronan", "Ronan G."). Better Auth requires an email
+// Single-user app: the login can be any text ("alex", "Alex G."). Better Auth requires an email
 // shape, so a login without "@" is stored and looked up as "<login>@reps.local", with characters
 // that are not email-safe encoded as "+<hex>". Logins are case-insensitive.
 export function loginToEmail(login: string): string {
