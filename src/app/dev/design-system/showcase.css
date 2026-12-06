@@ -444,11 +444,28 @@
   outline: none;
 }
 .filter-row {
+  position: relative;
   display: flex;
   gap: 6px;
   padding: 0 22px 18px;
 }
+.filter-pill {
+  position: absolute;
+  top: 0;
+  bottom: 18px;
+  left: 0;
+  border-radius: 7px;
+  background: var(--primary-soft);
+  transition: transform 0.3s cubic-bezier(0.3, 0.9, 0.3, 1), width 0.3s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .filter-pill {
+    transition: none;
+  }
+}
 .filter-button {
+  position: relative;
+  transition: color 0.2s;
   padding: 10px 13px;
   min-height: 44px;
   border: 0;
@@ -458,11 +475,10 @@
   font-size: 0.72rem;
   font-weight: 550;
 }
-.filter-button:hover {
+.filter-button:hover:not(.is-active) {
   background: var(--background);
 }
 .filter-button.is-active {
-  background: var(--primary-soft);
   color: var(--primary);
 }
 .data-table td.row-number {

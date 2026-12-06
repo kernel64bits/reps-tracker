@@ -11,6 +11,7 @@ export function ExerciseForm({ exercise, templateId, setCount }: { exercise: Exe
   const uid = useId(); // several forms can be on one page (one per expanded row)
   const [bodyweight, setBodyweight] = useState(() => (state?.values ? state.values.is_bodyweight === "on" : exercise.is_bodyweight));
   const [assisted, setAssisted] = useState(() => (state?.values ? state.values.is_assisted === "on" : exercise.is_assisted));
+  const [perHand, setPerHand] = useState(() => (state?.values ? state.values.is_per_hand === "on" : exercise.is_per_hand));
   const errors: Record<string, string | undefined> = state?.errors ?? {};
   // After a failed submit show what was typed; otherwise the saved values (or defaults for a new exercise).
   const v = (name: string, saved: unknown) => state?.values?.[name] ?? String(saved);
@@ -42,15 +43,19 @@ export function ExerciseForm({ exercise, templateId, setCount }: { exercise: Exe
         {field("rep_min", "Recommended min reps", { inputMode: "numeric" })}
         {field("rep_max", "Recommended max reps", { inputMode: "numeric" })}
       </div>
-      {field("weight_step", "Weight increment (kg)", { inputMode: "decimal" })}
+      {field("weight_step", perHand ? "Weight increment per hand (kg)" : "Weight increment (kg)", { inputMode: "decimal" })}
       {field("set_count", "Sets in this session", { inputMode: "numeric" })}
       <label className="check-label">
-        <input type="checkbox" name="is_bodyweight" checked={bodyweight} disabled={assisted} onChange={(e) => setBodyweight(e.target.checked)} />
+        <input type="checkbox" name="is_bodyweight" checked={bodyweight} disabled={assisted || perHand} onChange={(e) => setBodyweight(e.target.checked)} />
         Bodyweight exercise
       </label>
       <label className="check-label">
-        <input type="checkbox" name="is_assisted" checked={assisted} disabled={bodyweight} onChange={(e) => setAssisted(e.target.checked)} />
+        <input type="checkbox" name="is_assisted" checked={assisted} disabled={bodyweight || perHand} onChange={(e) => setAssisted(e.target.checked)} />
         Assisted exercise (counterweight: less weight is harder)
+      </label>
+      <label className="check-label">
+        <input type="checkbox" name="is_per_hand" checked={perHand} disabled={bodyweight || assisted} onChange={(e) => setPerHand(e.target.checked)} />
+        Weight per hand (dumbbells: you type one dumbbell, the total is stored)
       </label>
       <div className="exercise-form-actions">
         <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save"}</Button>

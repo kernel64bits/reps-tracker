@@ -20,8 +20,8 @@ export async function saveExercise(_prev: ExerciseFormState, form: FormData): Pr
   const db = getPool();
   const id = String(form.get("id"));
   await db.query(
-    "UPDATE exercise SET title=$1, description=$2, rep_min=$3, rep_max=$4, weight_step=$5, is_bodyweight=$6, is_assisted=$7 WHERE id=$8",
-    [values.title, values.description, values.rep_min, values.rep_max, values.weight_step, values.is_bodyweight, values.is_assisted, id],
+    "UPDATE exercise SET title=$1, description=$2, rep_min=$3, rep_max=$4, weight_step=$5, is_bodyweight=$6, is_assisted=$7, is_per_hand=$8 WHERE id=$9",
+    [values.title, values.description, values.rep_min, values.rep_max, values.weight_step, values.is_bodyweight, values.is_assisted, values.is_per_hand, id],
   );
   await db.query("UPDATE template_exercise SET set_count = $3 WHERE template_id = $1 AND exercise_id = $2", [String(form.get("template_id")), id, setCount]);
   revalidatePath("/config");

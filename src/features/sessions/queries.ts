@@ -53,13 +53,14 @@ export type PlanExercise = {
   weight_step: number;
   is_bodyweight: boolean;
   is_assisted: boolean;
+  is_per_hand: boolean;
   sets: number;
 };
 
 // The template read live, in order.
 export async function getPlan(db: Pool, templateId: string) {
   const { rows } = await db.query<PlanExercise>(
-    `SELECT e.id, e.title, e.description, e.rep_min, e.rep_max, e.weight_step::float8 AS weight_step, e.is_bodyweight, e.is_assisted, te.set_count AS sets
+    `SELECT e.id, e.title, e.description, e.rep_min, e.rep_max, e.weight_step::float8 AS weight_step, e.is_bodyweight, e.is_assisted, e.is_per_hand, te.set_count AS sets
      FROM template_exercise te JOIN exercise e ON e.id = te.exercise_id
      WHERE te.template_id = $1 ORDER BY te.position, e.title`,
     [templateId],

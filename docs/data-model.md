@@ -17,6 +17,7 @@ Owned by Better Auth (`user`, `session`, `account`, `verification`), created by 
 | rep_max | int not null | check `rep_max >= rep_min` |
 | weight_step | numeric(5,2) not null default 2.5 | kg, check `> 0` |
 | is_bodyweight | boolean not null default false | |
+| is_per_hand | boolean not null default false | dumbbell exercise: the logger input is one dumbbell, the stored weight is the total (2 ×); exclusive with is_bodyweight and is_assisted |
 | is_assisted | boolean not null default false | counterweight machine: logged weight is the assistance (less is better); exclusive with is_bodyweight |
 
 ## template

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   Badge,
   Button,
@@ -117,6 +117,12 @@ export function Showcase() {
   const [saved, setSaved] = useState(false);
   const [notifications, setNotifications] = useState(true);
   const [filter, setFilter] = useState("All entries");
+  const filterRefs = useRef(new Map<string, HTMLButtonElement>());
+  const [filterPill, setFilterPill] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = filterRefs.current.get(filter);
+    if (el) setFilterPill({ x: el.offsetLeft, w: el.offsetWidth });
+  }, [filter]);
   const [query, setQuery] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const filteredEntries = entries.filter(
@@ -476,12 +482,16 @@ export function Showcase() {
                 role="group"
                 aria-label="Filter entries"
               >
+                {filterPill && <span className="filter-pill" aria-hidden="true" style={{ transform: `translateX(${filterPill.x}px)`, width: filterPill.w }} />}
                 {["All entries", "Submitted", "Pending"].map((label) => (
                   <button
                     type="button"
                     className={`filter-button ${filter === label ? "is-active" : ""}`}
                     aria-pressed={filter === label}
                     key={label}
+                    ref={(el) => {
+                      if (el) filterRefs.current.set(label, el);
+                    }}
                     onClick={() => setFilter(label)}
                   >
                     {label}

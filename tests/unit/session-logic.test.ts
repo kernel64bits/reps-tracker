@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  AUTO_CLOSE_AFTER_MS, autoCloseAt, orderForStart, buildRecap, delta, formatRecap, suggestNextLoad, weightDelta, formatSet, type SetValues, formatClock, lastDoneLabel, lastTimeFor, localDay, nextSet, parseSet, prefill, setKey, stepValue, stopwatch, suggestNextTemplate,
+  AUTO_CLOSE_AFTER_MS, autoCloseAt, orderForStart, buildRecap, delta, formatRecap, suggestNextLoad, weightDelta, formatSet, perHandOf, totalOfPerHand, type SetValues, formatClock, lastDoneLabel, lastTimeFor, localDay, nextSet, parseSet, prefill, setKey, stepValue, stopwatch, suggestNextTemplate,
 } from "../../src/features/sessions/logic";
 
 const H = AUTO_CLOSE_AFTER_MS;
@@ -260,5 +260,26 @@ describe("bodyweight sets stored as 0 kg", () => {
     const r = buildRecap({ 1: { reps: 8, weight: 0 } }, { 1: { reps: 7, weight: 0 } }, 1);
     expect(r.volume).toBeNull();
     expect(r.newWeight).toBeNull();
+  });
+});
+
+describe("per hand (dumbbells)", () => {
+  it("converts between one dumbbell and the stored total", () => {
+    expect(totalOfPerHand(12.5)).toBe(25);
+    expect(perHandOf(25)).toBe(12.5);
+    expect(perHandOf(null)).toBeNull();
+    expect(totalOfPerHand(null)).toBeNull();
+  });
+  it("shows sets per hand", () => {
+    expect(formatSet({ reps: 10, weight: 25 }, true)).toBe("10×12.5 kg/hand");
+    expect(formatSet({ reps: 10, weight: 25 })).toBe("10×25 kg");
+  });
+  it("suggests a total that grows by twice the per-hand step, worded per hand", () => {
+    const last = { 1: { reps: 12, weight: 25 }, 2: { reps: 12, weight: 25 } };
+    expect(suggestNextLoad(last, 8, 12, 2.5, false, true)).toEqual({
+      weight: 30,
+      reps: 8,
+      text: "Last time: 12/12 at 12.5 kg/hand → try 15 kg/hand × 8",
+    });
   });
 });

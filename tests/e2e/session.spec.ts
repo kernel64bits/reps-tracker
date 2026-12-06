@@ -94,3 +94,76 @@ test("session: start, warmup, start workout, log sets, finish, see it in history
   await expect(page.locator("main li").first()).toContainText("Session B");
   await expect(page.locator("main li").first()).toContainText("Finished");
 });
+
+// Same file as the test above: both need the single open session, and files run in parallel workers.
+test("per-hand exercise: type one dumbbell, the total is stored and shown in history", async ({ page }) => {
+  test.skip(!password, "E2E_PASSWORD is required");
+  await login(page);
+  await page.goto("/config");
+
+  // Own session with one dumbbell exercise (2 sets), so the test does not depend on seeded data.
+  const name = `H${Date.now() % 100000}`;
+  await page.getByLabel("Name").last().fill(name);
+  await page.getByRole("button", { name: "Create session" }).click();
+  const session = page.locator("details.config-item", { hasText: `Session ${name}` }).first();
+  await session.getByLabel(`New exercise in session ${name}`).fill("Curl haltères");
+  await session.getByRole("button", { name: "Add", exact: true }).click();
+  const curl = session.locator(".config-sublist details", { hasText: "Curl haltères" });
+  await curl.getByLabel("Sets in this session").fill("2");
+  await curl.getByLabel(/Weight per hand/).check();
+  // Exclusive with bodyweight and assisted; the increment is per dumbbell.
+  await expect(curl.getByLabel("Bodyweight exercise")).toBeDisabled();
+  await expect(curl.getByLabel(/^Assisted exercise/)).toBeDisabled();
+  await expect(curl.getByLabel("Weight increment per hand (kg)")).toBeVisible();
+  await curl.getByRole("button", { name: "Save" }).click();
+  await expect(curl).toContainText("per hand");
+
+  // A previous run may have left a session open.
+  await page.goto("/");
+  if (await page.getByRole("link", { name: "Resume session" }).count()) {
+    await page.getByRole("link", { name: "Resume session" }).click();
+    if (await page.getByRole("button", { name: "Start workout" }).count()) await page.getByRole("button", { name: "Start workout" }).click();
+    await page.getByRole("button", { name: "Finish session" }).click();
+    await expect(page.getByText("Total")).toBeVisible();
+    await page.goto("/");
+  }
+  const start = page.getByRole("button", { name: `Start session ${name}` });
+  if (!(await start.isVisible())) await page.locator("summary", { has: page.getByRole("heading", { name, exact: true }) }).click();
+  await start.click();
+  await page.getByRole("button", { name: "Start workout" }).click();
+  await expect(page.getByText("Exercise 1/1 · Set 1/2")).toBeVisible();
+
+  // The input is one dumbbell; the total is shown under it.
+  await expect(page.getByText(/Target .* · weight per hand/)).toBeVisible();
+  const weight = page.getByLabel("Weight per hand (kg)", { exact: true });
+  await weight.fill("12.5");
+  await expect(page.getByText("2 × 12.5 kg = 25 kg total")).toBeVisible();
+  await page.getByLabel("Increase Weight per hand (kg)").click(); // default step 2.5 per dumbbell
+  await expect(weight).toHaveValue("15");
+  await expect(page.getByText("2 × 15 kg = 30 kg total")).toBeVisible();
+  await weight.fill("12.5");
+  await page.getByRole("button", { name: "Validate set" }).click();
+
+  // Set 2 carries the per-hand value forward; going back to set 1 shows it per hand too.
+  await expect(page.getByText("Exercise 1/1 · Set 2/2")).toBeVisible();
+  await expect(weight).toHaveValue("12.5");
+  await page.getByRole("button", { name: "Set 1 done" }).click();
+  await expect(weight).toHaveValue("12.5");
+  await page.getByRole("button", { name: "Set 2" }).click();
+  await page.getByRole("button", { name: "Validate set" }).click();
+  await page.getByRole("button", { name: "Close recap" }).click({ position: { x: 5, y: 5 } });
+  await page.getByRole("button", { name: "Finish session" }).click();
+
+  // History keeps the total.
+  await expect(page.getByRole("heading", { name: `Session ${name}` })).toBeVisible();
+  await expect(page.getByLabel("Curl haltères set 1 weight (kg)")).toHaveValue("25");
+  await expect(page.getByLabel("Curl haltères set 2 weight (kg)")).toHaveValue("25");
+
+  // Cleanup.
+  await page.goto("/config");
+  const created = page.locator("details.config-item", { hasText: `Session ${name}` }).first();
+  await created.locator("summary", { hasText: `Session ${name}` }).click();
+  await created.getByRole("button", { name: "Delete", exact: true }).last().click();
+  await created.getByRole("button", { name: "Confirm delete" }).click();
+  await expect(page.getByText(`Session ${name}`)).toHaveCount(0);
+});

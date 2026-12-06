@@ -92,8 +92,13 @@ export function formatMinutes(ms: number) {
   return min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}` : `${min} min`;
 }
 
-// "10×20 kg", or just "10" without weight (none or 0 kg).
-export const formatSet = (v: SetValues) => (!v.weight ? String(v.reps) : `${v.reps}×${v.weight} kg`);
+// Dumbbell exercises: stored weights are totals (2 dumbbells), typed and shown per hand while logging.
+export const perHandOf = (total: number | null) => (total == null ? null : round2(total / 2));
+export const totalOfPerHand = (perHand: number | null) => (perHand == null ? null : round2(perHand * 2));
+
+// "10×20 kg", or just "10" without weight (none or 0 kg). Per hand: "10×10 kg/hand".
+export const formatSet = (v: SetValues, perHand = false) =>
+  !v.weight ? String(v.reps) : perHand ? `${v.reps}×${perHandOf(v.weight)} kg/hand` : `${v.reps}×${v.weight} kg`;
 
 // Rotation A, B, C, A...: the template after the one of the latest finished session (ids in template position order).
 // No history, or that template is missing (deleted): the first template.
@@ -146,14 +151,17 @@ export type LoadSuggestion = { weight: number; reps: number; text: string };
 // "Time to increase": every logged set at the heaviest weight of last session reached repMax.
 // Nothing for no history or when no weight was used (bodyweight).
 // Assisted: the best set has the least assistance (no weight = 0), and the suggestion lowers it by one step, never below 0.
-export function suggestNextLoad(lastSets: Record<number, SetValues>, repMin: number, repMax: number, weightStep: number, assisted = false): LoadSuggestion | null {
+// Per hand: weights stay totals, the step is per dumbbell (so the total moves by twice the step) and the text speaks per hand.
+export function suggestNextLoad(lastSets: Record<number, SetValues>, repMin: number, repMax: number, weightStep: number, assisted = false, perHand = false): LoadSuggestion | null {
+  const kg = (n: number) => (perHand ? `${perHandOf(n)} kg/hand` : `${n} kg`);
+  const step = perHand ? weightStep * 2 : weightStep;
   const sets = Object.keys(lastSets).map(Number).sort((a, b) => a - b).map((n) => lastSets[n]);
   if (assisted) {
     if (sets.length === 0) return null;
     const least = Math.min(...sets.map((s) => s.weight ?? 0));
     const atLeast = sets.filter((s) => (s.weight ?? 0) === least);
     if (least <= 0 || !atLeast.every((s) => s.reps >= repMax)) return null;
-    const weight = Math.max(0, round2(least - weightStep));
+    const weight = Math.max(0, round2(least - step));
     return { weight, reps: repMin, text: `Last time: ${atLeast.map((s) => s.reps).join("/")} with ${least} kg assistance → try ${weight} kg × ${repMin}` };
   }
   const weights = sets.flatMap((s) => (s.weight == null ? [] : [s.weight]));
@@ -161,8 +169,8 @@ export function suggestNextLoad(lastSets: Record<number, SetValues>, repMin: num
   const top = Math.max(...weights);
   const atTop = sets.filter((s) => s.weight === top);
   if (!atTop.every((s) => s.reps >= repMax)) return null;
-  const weight = round2(top + weightStep);
-  return { weight, reps: repMin, text: `Last time: ${atTop.map((s) => s.reps).join("/")} at ${top} kg → try ${weight} kg × ${repMin}` };
+  const weight = round2(top + step);
+  return { weight, reps: repMin, text: `Last time: ${atTop.map((s) => s.reps).join("/")} at ${kg(top)} → try ${kg(weight)} × ${repMin}` };
 }
 
 export type Recap = {

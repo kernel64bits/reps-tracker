@@ -17,7 +17,7 @@ export async function listConfig(db: Pool): Promise<ConfigSession[]> {
     listTemplates(db),
     db.query<ConfigExercise & { template_id: string }>(
       `SELECT te.template_id, te.set_count, e.id, e.title, e.description, e.rep_min, e.rep_max,
-              e.weight_step::float8 AS weight_step, e.is_bodyweight, e.is_assisted
+              e.weight_step::float8 AS weight_step, e.is_bodyweight, e.is_assisted, e.is_per_hand
        FROM template_exercise te JOIN exercise e ON e.id = te.exercise_id
        ORDER BY te.position, e.title`,
     ),

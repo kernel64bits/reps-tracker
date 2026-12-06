@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button, Icon } from "@/components/ui";
 import { logSet } from "./actions";
-import { buildRecap, delta, formatRecap, formatSet, lastTimeFor, nextSet, parseSet, prefill, setKey, stepValue, suggestNextLoad, weightDelta, type Delta, type Recap, type SetInputs, type SetValues } from "./logic";
+import { buildRecap, delta, formatRecap, formatSet, lastTimeFor, nextSet, parseSet, perHandOf, prefill, setKey, show, stepValue, suggestNextLoad, totalOfPerHand, weightDelta, type Delta, type Recap, type SetInputs, type SetValues } from "./logic";
 import type { LoggedSet, PlanExercise } from "./queries";
 
 type Entry = SetValues & { failed: boolean };
@@ -44,7 +44,10 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
   }
   function inputsFor(sel: Selection, source: Record<string, Entry>) {
     const ex = plan[sel.exercise];
-    return ex ? prefill(sel.set, currentSets(sel.exercise, source), lastTime[ex.id] ?? {}, ex.rep_min) : { reps: "", weight: "" };
+    if (!ex) return { reps: "", weight: "" };
+    const filled = prefill(sel.set, currentSets(sel.exercise, source), lastTime[ex.id] ?? {}, ex.rep_min);
+    // Dumbbell exercises: the input is one dumbbell, the stored value is the total.
+    return ex.is_per_hand ? { ...filled, weight: show(perHandOf(parseSet(filled)?.weight ?? null)) } : filled;
   }
   function select(sel: Selection, source = entries) {
     setSelected(sel);
@@ -70,7 +73,8 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
     const parsedValues = parseSet(inputs);
     if (!parsedValues) return setError("Enter valid numbers.");
     // Bodyweight exercises have no weight input: they are stored as 0 kg, whatever was carried over from earlier sets.
-    const values = exercise.is_bodyweight ? { ...parsedValues, weight: 0 } : parsedValues;
+    // Dumbbell exercises: what was typed is one dumbbell, the total is stored.
+    const values = exercise.is_bodyweight ? { ...parsedValues, weight: 0 } : exercise.is_per_hand ? { ...parsedValues, weight: totalOfPerHand(parsedValues.weight) } : parsedValues;
     const next = { ...entries, [setKey(exercise.id, selected.set)]: { ...values, failed: false } };
     setEntries(next);
     void send(exercise.id, selected.set, values, comments[exercise.id] ?? "");
@@ -99,8 +103,9 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
   const setCount = exercise.sets;
   const last = lastTimeFor(lastTime[exercise.id] ?? {}, selected.set);
   const parsed = parseSet(inputs);
-  const suggestion = exercise.is_bodyweight ? null : suggestNextLoad(lastTime[exercise.id] ?? {}, exercise.rep_min, exercise.rep_max, exercise.weight_step, exercise.is_assisted);
-  const suggestionApplied = suggestion != null && parsed?.weight === suggestion.weight && parsed.reps === suggestion.reps;
+  const suggestion = exercise.is_bodyweight ? null : suggestNextLoad(lastTime[exercise.id] ?? {}, exercise.rep_min, exercise.rep_max, exercise.weight_step, exercise.is_assisted, exercise.is_per_hand);
+  const suggestionInput = suggestion && { reps: suggestion.reps, weight: exercise.is_per_hand ? perHandOf(suggestion.weight) : suggestion.weight };
+  const suggestionApplied = suggestionInput != null && parsed?.weight === suggestionInput.weight && parsed.reps === suggestionInput.reps;
   const step = (field: "reps" | "weight", direction: 1 | -1) =>
     setInputs((prev) => ({ ...prev, [field]: stepValue(prev[field], direction, field === "reps" ? 1 : exercise.weight_step) }));
 
@@ -180,7 +185,7 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
             {active ? (
               <div className="logger-body">
                 {ex.description ? <p className="field-hint">{ex.description}</p> : null}
-                <p className="field-hint">Target {ex.rep_min}-{ex.rep_max} reps{ex.is_bodyweight ? " · bodyweight" : ""}{ex.is_assisted ? " · assisted, less is better" : ""}</p>
+                <p className="field-hint">Target {ex.rep_min}-{ex.rep_max} reps{ex.is_bodyweight ? " · bodyweight" : ""}{ex.is_assisted ? " · assisted, less is better" : ""}{ex.is_per_hand ? " · weight per hand" : ""}</p>
                 {lastComments[ex.id] ? <p className="logger-note">Last note: {lastComments[ex.id]}</p> : null}
                 <div className="logger-chips">
                   {Array.from({ length: setCount }, (_, i) => i + 1).map((n) => {
@@ -196,15 +201,16 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
                 {suggestion && !suggestionApplied ? (
                   <div className="logger-suggest">
                     <span>{suggestion.text}</span>
-                    <Button variant="secondary" onClick={() => setInputs({ reps: String(suggestion.reps), weight: String(suggestion.weight) })}>Apply</Button>
+                    <Button variant="secondary" onClick={() => setInputs({ reps: String(suggestionInput?.reps), weight: String(suggestionInput?.weight) })}>Apply</Button>
                   </div>
                 ) : null}
-                <p className="logger-last">{last ? `Last time: ${formatSet(last)}` : "Last time: none"}</p>
+                <p className="logger-last">{last ? `Last time: ${formatSet(last, ex.is_per_hand)}` : "Last time: none"}</p>
 
                 <Stepper chip={delta(parsed?.reps ?? null, last?.reps ?? null)} label="Reps" value={inputs.reps} mode="numeric" onChange={(v) => setInputs({ ...inputs, reps: v })} onStep={(d) => step("reps", d)} />
                 {ex.is_bodyweight ? null : (
-                  <Stepper chip={weightDelta(parsed?.weight ?? null, last, ex.is_assisted)} label={ex.is_assisted ? "Assistance (kg)" : "Weight (kg)"} value={inputs.weight} mode="decimal" onChange={(v) => setInputs({ ...inputs, weight: v })} onStep={(d) => step("weight", d)} />
+                  <Stepper chip={weightDelta(parsed?.weight ?? null, last && ex.is_per_hand ? { ...last, weight: perHandOf(last.weight) } : last, ex.is_assisted)} label={ex.is_assisted ? "Assistance (kg)" : ex.is_per_hand ? "Weight per hand (kg)" : "Weight (kg)"} value={inputs.weight} mode="decimal" onChange={(v) => setInputs({ ...inputs, weight: v })} onStep={(d) => step("weight", d)} />
                 )}
+                {ex.is_per_hand && parsed?.weight ? <p className="field-hint">2 × {parsed.weight} kg = {totalOfPerHand(parsed.weight)} kg total</p> : null}
 
                 <div className="field">
                   <label htmlFor="comment">Note for this exercise (optional)</label>

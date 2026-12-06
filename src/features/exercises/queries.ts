@@ -7,4 +7,5 @@ export type Exercise = {
   weight_step: number;
   is_bodyweight: boolean;
   is_assisted: boolean;
+  is_per_hand: boolean;
 };
