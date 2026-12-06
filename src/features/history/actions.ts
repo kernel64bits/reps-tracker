@@ -27,3 +27,10 @@ export async function correctComment(form: FormData) {
   ]);
   revalidatePath(`/history/${text(form, "session_id")}`);
 }
+
+// Sets are deleted with the session (ON DELETE CASCADE).
+export async function deleteSession(form: FormData) {
+  await requireSession();
+  await getPool().query("DELETE FROM workout_session WHERE id = $1", [text(form, "session_id")]);
+  revalidatePath("/", "layout");
+}
