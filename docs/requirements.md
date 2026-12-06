@@ -10,7 +10,7 @@ reps-tracker is a personal gym rep tracker. One user, about 3 sessions a week, u
 
 ## Vocabulary
 
-- **Exercise**: title, description, rep range, weight step, bodyweight flag, archived flag.
+- **Exercise**: title, description, rep range, weight step, bodyweight flag.
 - **Template** (session type): A, B (seeded), C can be added in config. Ordered list of exercises, each with a set count.
 - **Session**: one workout done from a template.
 - **Set log**: reps and weight for one set of one exercise in a session.
@@ -18,7 +18,7 @@ reps-tracker is a personal gym rep tracker. One user, about 3 sessions a week, u
 ## Config mode
 
 1. Exercises: create, edit, archive/unarchive (never delete). Fields: `title`, `description`, `rep_min`, `rep_max`, `weight_step` (kg, default 2.5), `is_bodyweight`.
-2. Templates: create (name A/B/C...), rename. Edit ordered exercise list: add an exercise, remove it, set its number of sets, move up/down with buttons (no drag and drop). Archived exercises cannot be added.
+2. Templates: create (name A/B/C...), rename. Edit ordered exercise list: add an exercise, remove it, set its number of sets, reorder by pressing and holding an exercise box then dragging it (mouse: drag), or with the up/down buttons.
 3. Changes apply immediately, including to an open session (it reads the template live). Logged sets are never deleted by a config change.
 
 ## Use mode

@@ -11,13 +11,12 @@ Owned by Better Auth (`user`, `session`, `account`, `verification`), created by 
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid pk | |
-| title | text not null | unique among non-archived is not enforced |
+| title | text not null | |
 | description | text not null default '' | e.g. "par main" |
 | rep_min | int not null | check `rep_min > 0` |
 | rep_max | int not null | check `rep_max >= rep_min` |
 | weight_step | numeric(5,2) not null default 2.5 | kg, check `> 0` |
 | is_bodyweight | boolean not null default false | |
-| archived | boolean not null default false | |
 
 ## template
 
@@ -78,3 +77,7 @@ A nullable `comment` column on `set_log`: no extra table. The user writes the co
 ## Seed
 
 Migration `003_seed.sql` (idempotent; `002_schema.sql` creates the tables) inserts the exercises and templates A and B from [requirements](requirements.md#seed-data), no logs.
+
+## Deleting (migration 004)
+
+Exercises and templates are deleted, not archived. Deleting an exercise cascades to its `set_log` rows and `template_exercise` rows. Deleting a template sets `workout_session.template_id` to null (the app copies the name into `workout_session.template_name` first), so past workouts stay in history, time and count stats; the weekly streak only counts sessions of existing templates.

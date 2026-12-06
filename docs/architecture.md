@@ -41,8 +41,7 @@ docs/  tickets/
 | `/history` | use | sessions list |
 | `/history/[id]` | use | detail, correct past sets |
 | `/config` | config | links to exercises and templates |
-| `/config/exercises`, `/config/exercises/new`, `/config/exercises/[id]` | config | exercise CRUD + archive |
-| `/config/templates`, `/config/templates/[id]` | config | template list, exercise order and set counts |
+| `/config` | config | sessions as expandable cards: rename, add/reorder/delete exercises, each exercise expands into its edit form; delete session |
 | `/api/auth/*` | api | Better Auth |
 
 Mutations are server actions (session checked in each). Use-mode features never import config mutations, which keeps the two areas separate.
