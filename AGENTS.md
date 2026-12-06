@@ -6,4 +6,5 @@ Reps tracker: a single-user gym rep-tracking app. English UI and code.
 - Work in Docker: `docker compose run --rm tools npm run verify` must pass before a change is done.
 - Migrations live in `db/migrations` (applied by `npm run db:migrate`); never edit an applied migration.
 - Accounts are created only with `npm run user:create -- <email> <password>`.
+- Before implementing a ticket, choose the model for the work. Use the cheaper model (Haiku) for well-specified tickets that copy an existing pattern (CRUD pages, read-only views, config files). Use the stronger model (Sonnet) for tickets with real logic or UX feel (time handling, prefill rules, data correctness, core screens). State the choice and the reason in one line before starting; when delegating to a subagent, set its model explicitly.
 - Never commit secrets, `.env*` files or real personal data. Use placeholders such as you@example.com.
