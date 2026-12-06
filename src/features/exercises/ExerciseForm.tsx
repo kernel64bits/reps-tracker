@@ -1,49 +1,52 @@
 "use client";
 
-import { useActionState } from "react";
-import { Button, LinkButton } from "@/components/ui";
+import { useActionState, useId } from "react";
+import { Button } from "@/components/ui";
 import { saveExercise } from "./actions";
 import type { Exercise } from "./queries";
 
-export function ExerciseForm({ exercise }: { exercise?: Exercise }) {
+// Edit form of one exercise inside its expanded config row (the set count belongs to the session).
+export function ExerciseForm({ exercise, templateId, setCount }: { exercise: Exercise; templateId: string; setCount: number }) {
   const [state, action, pending] = useActionState(saveExercise, null);
-  const errors = state?.errors ?? {};
+  const uid = useId(); // several forms can be on one page (one per expanded row)
+  const errors: Record<string, string | undefined> = state?.errors ?? {};
   // After a failed submit show what was typed; otherwise the saved values (or defaults for a new exercise).
-  const v = (name: keyof Exercise, fallback: string) => state?.values?.[name] ?? String(exercise?.[name] ?? fallback);
+  const v = (name: string, saved: unknown) => state?.values?.[name] ?? String(saved);
 
-  const field = (name: "title" | "description" | "rep_min" | "rep_max" | "weight_step", label: string, extra: object = {}) => (
+  const field = (name: "title" | "description" | "rep_min" | "rep_max" | "weight_step" | "set_count", label: string, extra: object = {}) => (
     <div className="field">
-      <label htmlFor={name}>{label}</label>
+      <label htmlFor={`${uid}-${name}`}>{label}</label>
       <input
-        id={name}
+        id={`${uid}-${name}`}
         name={name}
         className="field-control"
-        defaultValue={v(name, name === "weight_step" ? "2.5" : "")}
+        defaultValue={v(name, name === "set_count" ? setCount : exercise[name])}
         aria-invalid={name in errors}
-        aria-describedby={name in errors ? `${name}-error` : undefined}
+        aria-describedby={name in errors ? `${uid}-${name}-error` : undefined}
         {...extra}
       />
-      {name in errors ? <p id={`${name}-error`} className="field-error">{errors[name as keyof typeof errors]}</p> : null}
+      {name in errors ? <p id={`${uid}-${name}-error`} className="field-error">{errors[name]}</p> : null}
     </div>
   );
 
   return (
     <form action={action} className="exercise-form" noValidate>
-      {exercise ? <input type="hidden" name="id" value={exercise.id} /> : null}
-      {field("title", "Title")}
+      <input type="hidden" name="id" value={exercise.id} />
+      <input type="hidden" name="template_id" value={templateId} />
+      {field("title", "Name")}
       {field("description", "Description (optional)", { placeholder: "e.g. par main" })}
       <div className="exercise-form-row">
-        {field("rep_min", "Min reps", { inputMode: "numeric" })}
-        {field("rep_max", "Max reps", { inputMode: "numeric" })}
+        {field("rep_min", "Recommended min reps", { inputMode: "numeric" })}
+        {field("rep_max", "Recommended max reps", { inputMode: "numeric" })}
       </div>
-      {field("weight_step", "Weight step (kg)", { inputMode: "decimal" })}
+      {field("weight_step", "Weight increment (kg)", { inputMode: "decimal" })}
+      {field("set_count", "Sets in this session", { inputMode: "numeric" })}
       <label className="check-label">
-        <input type="checkbox" name="is_bodyweight" defaultChecked={state?.values ? state.values.is_bodyweight === "on" : (exercise?.is_bodyweight ?? false)} />
+        <input type="checkbox" name="is_bodyweight" defaultChecked={state?.values ? state.values.is_bodyweight === "on" : exercise.is_bodyweight} />
         Bodyweight exercise
       </label>
       <div className="exercise-form-actions">
         <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
-        <LinkButton href="/config/exercises" variant="secondary">Cancel</LinkButton>
       </div>
     </form>
   );

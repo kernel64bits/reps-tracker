@@ -4,9 +4,9 @@ import { completedWeekWith, computeRange, computeStreak, type RangeKey, type Sta
 
 const defaultTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-type Row = { template_id: string; status: StatSession["status"]; started_at: Date; ended_at: Date | null };
+type Row = { template_id: string | null; status: StatSession["status"]; started_at: Date; ended_at: Date | null };
 
-const toStat = (r: Row): StatSession => ({ templateId: r.template_id, status: r.status, startedAt: r.started_at.getTime(), endedAt: r.ended_at?.getTime() ?? null });
+const toStat = (r: Row): StatSession => ({ templateId: r.template_id ?? "", status: r.status, startedAt: r.started_at.getTime(), endedAt: r.ended_at?.getTime() ?? null });
 
 // Single-user data is tiny: load every closed session once and compute in TypeScript (see logic.ts).
 async function loadSessions(db: Pool) {

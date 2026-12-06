@@ -1,0 +1,86 @@
+.config-item {
+  border-bottom: 1px solid var(--border);
+}
+.config-item:last-child {
+  border-bottom: 0;
+}
+.config-item-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+.config-item-summary::-webkit-details-marker {
+  display: none;
+}
+.config-item-summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+.config-item[open] > .config-item-summary::after {
+  transform: rotate(-135deg);
+}
+.config-item-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.config-item-body {
+  display: grid;
+  gap: 16px;
+  padding: 0 16px 16px;
+}
+/* Each exercise is its own box with a gap, so it is clear that every box can be moved (press and hold, then drag). */
+.config-sublist {
+  display: grid;
+  gap: 10px;
+}
+.config-sublist .config-item {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface, transparent);
+}
+.sortable-row {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.sortable-row .config-item-body {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.sortable-row--dragging {
+  position: relative;
+  z-index: 1;
+  opacity: 0.95;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+}
+.config-sublist:empty {
+  display: none;
+}
+.delete-confirm {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--danger-soft);
+}
+.delete-confirm p {
+  margin: 0;
+}
+.delete-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

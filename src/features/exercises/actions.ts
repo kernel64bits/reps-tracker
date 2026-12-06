@@ -1,39 +1,36 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { requireSession } from "@/server/auth/session";
 import { getPool } from "@/server/db/client";
 import { parseExercise, type ExerciseErrors } from "./validation";
 
-export type ExerciseFormState = { errors: ExerciseErrors; values?: Record<string, string> } | null;
+export type ExerciseFormState = { errors: ExerciseErrors & { set_count?: string }; values?: Record<string, string> } | null;
 
-// Create (no id) or update (hidden id field) an exercise.
+// Updates an exercise and its set count in the session (hidden template_id).
 export async function saveExercise(_prev: ExerciseFormState, form: FormData): Promise<ExerciseFormState> {
   await requireSession();
   const { values, errors } = parseExercise(form);
-  if (Object.keys(errors).length) {
-    return { errors, values: Object.fromEntries([...form].map(([k, v]) => [k, String(v)])) };
+  const setCount = Number(form.get("set_count"));
+  const allErrors: NonNullable<ExerciseFormState>["errors"] = { ...errors };
+  if (!Number.isInteger(setCount) || setCount < 1 || setCount > 20) allErrors.set_count = "Enter a number from 1 to 20.";
+  if (Object.keys(allErrors).length) {
+    return { errors: allErrors, values: Object.fromEntries([...form].map(([k, v]) => [k, String(v)])) };
   }
-  const args = [values.title, values.description, values.rep_min, values.rep_max, values.weight_step, values.is_bodyweight];
-  const id = String(form.get("id") ?? "");
-  if (id) {
-    await getPool().query(
-      "UPDATE exercise SET title=$1, description=$2, rep_min=$3, rep_max=$4, weight_step=$5, is_bodyweight=$6 WHERE id=$7",
-      [...args, id],
-    );
-  } else {
-    await getPool().query(
-      "INSERT INTO exercise (title, description, rep_min, rep_max, weight_step, is_bodyweight) VALUES ($1,$2,$3,$4,$5,$6)",
-      args,
-    );
-  }
-  revalidatePath("/config/exercises");
-  redirect("/config/exercises");
+  const db = getPool();
+  const id = String(form.get("id"));
+  await db.query(
+    "UPDATE exercise SET title=$1, description=$2, rep_min=$3, rep_max=$4, weight_step=$5, is_bodyweight=$6 WHERE id=$7",
+    [values.title, values.description, values.rep_min, values.rep_max, values.weight_step, values.is_bodyweight, id],
+  );
+  await db.query("UPDATE template_exercise SET set_count = $3 WHERE template_id = $1 AND exercise_id = $2", [String(form.get("template_id")), id, setCount]);
+  revalidatePath("/config");
+  return null;
 }
 
-export async function setArchived(form: FormData) {
+// Logged sets of the exercise are deleted with it; the workouts themselves stay.
+export async function deleteExercise(form: FormData) {
   await requireSession();
-  await getPool().query("UPDATE exercise SET archived = $1 WHERE id = $2", [form.get("archived") === "true", String(form.get("id"))]);
-  revalidatePath("/config/exercises");
+  await getPool().query("DELETE FROM exercise WHERE id = $1", [String(form.get("id"))]);
+  revalidatePath("/config");
 }

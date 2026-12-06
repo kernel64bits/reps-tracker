@@ -55,3 +55,16 @@ it("rejects a duplicate (session, exercise, set_number)", async () => {
   await insert();
   await expect(insert()).rejects.toThrow(/duplicate key/);
 });
+
+it("deleting an exercise drops its sets; deleting a template keeps its workouts", async () => {
+  const [exercise] = await names("SELECT exercise_id FROM template_exercise LIMIT 1");
+  const [session] = await names("SELECT id FROM workout_session LIMIT 1");
+  const sets = () => pool.query("SELECT 1 FROM set_log WHERE exercise_id = $1", [exercise]);
+  await pool.query("INSERT INTO set_log (session_id, exercise_id, set_number, reps) VALUES ($1, $2, 9, 10)", [session, exercise]);
+  await pool.query("DELETE FROM exercise WHERE id = $1", [exercise]);
+  expect((await sets()).rowCount).toBe(0);
+
+  const before = (await pool.query("SELECT count(*)::int AS n FROM workout_session")).rows[0].n;
+  await pool.query("DELETE FROM template");
+  expect((await pool.query("SELECT count(*)::int AS n FROM workout_session")).rows[0].n).toBe(before);
+});

@@ -32,6 +32,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
     );
   }
 
+  if (!session.template_id) notFound();
   const plan = await getPlan(db, session.template_id);
   const ids = plan.map((e) => e.id);
   const [logged, lastTime, lastComments] = await Promise.all([

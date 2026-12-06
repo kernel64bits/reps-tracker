@@ -6,7 +6,7 @@ import { requireSession } from "@/server/auth/session";
 import { getPool } from "@/server/db/client";
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
-const refresh = (templateId: string) => revalidatePath(`/config/templates/${templateId}`);
+const refresh = () => revalidatePath("/config");
 
 export type TemplateFormState = { error: string } | null;
 
@@ -19,8 +19,8 @@ export async function createTemplate(_prev: TemplateFormState, form: FormData): 
      ON CONFLICT (name) DO NOTHING RETURNING id`,
     [name],
   );
-  if (!rows[0]) return { error: "A template with this name already exists." };
-  redirect(`/config/templates/${rows[0].id}`);
+  if (!rows[0]) return { error: "A session with this name already exists." };
+  redirect(`/config?open=${rows[0].id}`);
 }
 
 export async function renameTemplate(_prev: TemplateFormState, form: FormData): Promise<TemplateFormState> {
@@ -29,41 +29,35 @@ export async function renameTemplate(_prev: TemplateFormState, form: FormData): 
   if (!name) return { error: "Name is required." };
   const id = text(form, "id");
   const { rowCount } = await getPool().query("UPDATE template SET name = $1 WHERE id = $2 AND NOT EXISTS (SELECT 1 FROM template WHERE name = $1 AND id <> $2)", [name, id]);
-  if (!rowCount) return { error: "A template with this name already exists." };
-  revalidatePath("/config/templates");
-  refresh(id);
+  if (!rowCount) return { error: "A session with this name already exists." };
+  refresh();
   return null;
 }
 
+// Past workouts stay (stats): they keep the session name and lose the link to the template.
+export async function deleteTemplate(form: FormData) {
+  await requireSession();
+  const id = text(form, "id");
+  const db = getPool();
+  await db.query("UPDATE workout_session SET template_name = (SELECT name FROM template WHERE id = $1) WHERE template_id = $1", [id]);
+  await db.query("DELETE FROM template WHERE id = $1", [id]);
+  refresh();
+}
+
+// Creates a new exercise with default values at the end of the session, then opens it for editing.
 export async function addExercise(form: FormData) {
   await requireSession();
   const id = text(form, "id");
-  await getPool().query(
+  const title = text(form, "title");
+  if (!title) return;
+  const db = getPool();
+  const { rows } = await db.query<{ id: string }>("INSERT INTO exercise (title, rep_min, rep_max) VALUES ($1, 8, 12) RETURNING id", [title]);
+  await db.query(
     `INSERT INTO template_exercise (template_id, exercise_id, position, set_count)
-     SELECT $1, e.id, COALESCE((SELECT max(position) FROM template_exercise WHERE template_id = $1), 0) + 1, 3
-     FROM exercise e WHERE e.id = $2 AND NOT e.archived ON CONFLICT DO NOTHING`,
-    [id, text(form, "exercise_id")],
+     VALUES ($1, $2, COALESCE((SELECT max(position) FROM template_exercise WHERE template_id = $1), 0) + 1, 3)`,
+    [id, rows[0].id],
   );
-  refresh(id);
-}
-
-// Removing keeps positions 1..n. Logged sets stay (set_log has no link to the template).
-export async function removeExercise(form: FormData) {
-  await requireSession();
-  const id = text(form, "id");
-  await getPool().query("DELETE FROM template_exercise WHERE template_id = $1 AND exercise_id = $2", [id, text(form, "exercise_id")]);
-  await renumber(id);
-  refresh(id);
-}
-
-export async function setCount(form: FormData) {
-  await requireSession();
-  const id = text(form, "id");
-  const count = Number(text(form, "set_count"));
-  if (Number.isInteger(count) && count >= 1 && count <= 20) {
-    await getPool().query("UPDATE template_exercise SET set_count = $3 WHERE template_id = $1 AND exercise_id = $2", [id, text(form, "exercise_id"), count]);
-  }
-  refresh(id);
+  redirect(`/config?open=${id}&exercise=${rows[0].id}`);
 }
 
 export async function moveExercise(form: FormData) {
@@ -78,23 +72,29 @@ export async function moveExercise(form: FormData) {
   const to = from + delta;
   if (from >= 0 && to >= 0 && to < ids.length) {
     [ids[from], ids[to]] = [ids[to], ids[from]];
-    await writePositions(id, ids);
+    // One statement, so the whole reorder is atomic.
+    await getPool().query(
+      `UPDATE template_exercise te SET position = v.pos
+       FROM unnest($2::uuid[]) WITH ORDINALITY AS v(exercise_id, pos)
+       WHERE te.template_id = $1 AND te.exercise_id = v.exercise_id`,
+      [id, ids],
+    );
   }
-  refresh(id);
+  refresh();
 }
 
-async function renumber(templateId: string) {
+// Applies a full new order (drag and drop). Ignored unless `ids` is exactly the template's current exercise set.
+export async function reorderExercises(templateId: string, ids: string[]) {
+  await requireSession();
   const { rows } = await getPool().query<{ exercise_id: string }>(
-    "SELECT exercise_id FROM template_exercise WHERE template_id = $1 ORDER BY position, exercise_id", [templateId]);
-  await writePositions(templateId, rows.map((r) => r.exercise_id));
-}
-
-// One statement, so the whole reorder is atomic.
-async function writePositions(templateId: string, ids: string[]) {
+    "SELECT exercise_id FROM template_exercise WHERE template_id = $1", [templateId]);
+  const current = new Set(rows.map((r) => r.exercise_id));
+  if (ids.length !== current.size || new Set(ids).size !== ids.length || !ids.every((id) => current.has(id))) return;
   await getPool().query(
     `UPDATE template_exercise te SET position = v.pos
      FROM unnest($2::uuid[]) WITH ORDINALITY AS v(exercise_id, pos)
      WHERE te.template_id = $1 AND te.exercise_id = v.exercise_id`,
     [templateId, ids],
   );
+  refresh();
 }

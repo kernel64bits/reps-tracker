@@ -4,7 +4,7 @@ import { autoCloseAt, lastDoneLabel, orderForStart, suggestNextTemplate, type Se
 
 export type Session = {
   id: string;
-  template_id: string;
+  template_id: string | null; // null once the session was deleted
   template_name: string;
   status: "open" | "finished" | "auto_closed";
   started_at: Date;
@@ -12,8 +12,8 @@ export type Session = {
   ended_at: Date | null;
 };
 
-const SESSION = `SELECT s.id, s.template_id, t.name AS template_name, s.status, s.started_at, s.warmup_ended_at, s.ended_at
-  FROM workout_session s JOIN template t ON t.id = s.template_id`;
+const SESSION = `SELECT s.id, s.template_id, COALESCE(t.name, s.template_name, '?') AS template_name, s.status, s.started_at, s.warmup_ended_at, s.ended_at
+  FROM workout_session s LEFT JOIN template t ON t.id = s.template_id`;
 
 const isUuid = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 

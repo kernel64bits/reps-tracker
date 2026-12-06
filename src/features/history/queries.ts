@@ -4,8 +4,8 @@ import { closeStaleSession, type Session } from "../sessions/queries";
 export async function listHistory(db: Pool) {
   await closeStaleSession(db);
   const { rows } = await db.query<Pick<Session, "id" | "template_name" | "status" | "started_at" | "ended_at">>(
-    `SELECT s.id, t.name AS template_name, s.status, s.started_at, s.ended_at
-     FROM workout_session s JOIN template t ON t.id = s.template_id ORDER BY s.started_at DESC`,
+    `SELECT s.id, COALESCE(t.name, s.template_name, '?') AS template_name, s.status, s.started_at, s.ended_at
+     FROM workout_session s LEFT JOIN template t ON t.id = s.template_id ORDER BY s.started_at DESC`,
   );
   return rows;
 }
