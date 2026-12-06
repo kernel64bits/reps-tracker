@@ -1,6 +1,7 @@
 import { Badge, Button, Card, LinkButton, Page } from "@/components/ui";
 import { startSession } from "@/features/sessions/actions";
 import { getOpenSession, getStartChoices } from "@/features/sessions/queries";
+import { StartCard } from "@/features/sessions/StartCard";
 import "@/features/sessions/sessions.css";
 import { getPool } from "@/server/db/client";
 
@@ -22,13 +23,14 @@ export default async function HomePage() {
           {choices!.templates.map((t) => {
             const suggested = t.id === choices!.suggestedId;
             return (
-              <Card key={t.id} className="start-card">
-                <details open={suggested}>
+              <StartCard key={t.id}>
+                <details name="start-session" open={suggested}>
                   <summary className="start-card-head">
                     <h3>{t.name}</h3>
                     {suggested && <Badge tone="violet">Suggested next</Badge>}
                     <span className="start-last">{t.lastDone}</span>
                   </summary>
+                  <div className="start-body">
                   <ul className="start-exercises">
                     {t.exercises.map((e) => (
                       <li key={e.title}>
@@ -42,8 +44,9 @@ export default async function HomePage() {
                       Start session {t.name}
                     </Button>
                   </form>
+                  </div>
                 </details>
-              </Card>
+              </StartCard>
             );
           })}
         </section>

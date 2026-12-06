@@ -199,13 +199,15 @@
   margin: 0;
 }
 .start-card {
+  cursor: pointer;
   display: grid;
   gap: 12px;
   padding: 16px;
 }
-.start-card details {
+.start-body {
   display: grid;
-  gap: 12px;
+  gap: 20px;
+  padding-top: 16px;
 }
 .start-card-head {
   display: flex;
@@ -222,7 +224,8 @@
 }
 .start-exercises {
   display: grid;
-  gap: 4px;
+  gap: 10px;
+  line-height: 1.4;
   margin: 0;
   padding: 0;
   list-style: none;
