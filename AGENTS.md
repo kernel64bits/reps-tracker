@@ -2,6 +2,7 @@
 
 Reps tracker: a single-user gym rep-tracking app. English UI and code.
 
+- Target device: the app is used mostly on an iPhone running the latest iOS (Safari). Design for touch and a phone-sized screen first, and check browser support for new CSS/JS features against current Safari, not just Chrome.
 - Stack: Next.js (App Router), plain `pg` (no ORM), PostgreSQL, Better Auth (email + password, sign-up disabled).
 - Work in Docker: `docker compose run --rm tools npm run verify` must pass before a change is done. E2E: `sh scripts/e2e.sh` (own app + `reps_e2e` database, dropped afterwards; never touches the dev `reps` database). Do not run `docker compose run --rm e2e` directly: it leaves `reps_e2e` and `web-e2e` behind.
 - After each ticket commit, update this file in a follow-up commit if the work changed a command, a convention or a gotcha (keep it short; skip it when nothing changed).
