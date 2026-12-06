@@ -290,6 +290,19 @@
   font-size: 1.25rem;
   font-style: normal;
 }
+.recap-vs {
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+  text-transform: uppercase;
+}
+.recap-volume {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.recap-volume em {
+  font-style: normal;
+}
 .recap-sets {
   display: flex;
   flex-wrap: wrap;

@@ -152,6 +152,8 @@ export type Recap = {
   sets: { reps: number; delta: Delta | null }[];
   total: number;
   totalDelta: Delta | null;
+  volume: number | null; // sum of reps × kg, null when no weight was used
+  volumeDelta: Delta | null; // "+48 kg (+9%)" against last session
   newWeight: { weight: number; gain: number } | null;
 };
 
@@ -162,12 +164,19 @@ export function buildRecap(current: Record<number, SetValues>, lastSets: Record<
   const total = numbers.reduce((sum, n) => sum + current[n].reps, 0);
   const lastTotal = Object.values(lastSets).reduce((sum, s) => sum + s.reps, 0);
   const maxOf = (sets: SetValues[]) => sets.reduce<number | null>((m, s) => (s.weight == null ? m : Math.max(m ?? 0, s.weight)), null);
+  const volumeOf = (sets: SetValues[]) => (sets.some((x) => x.weight != null) ? round2(sets.reduce((sum, x) => sum + x.reps * (x.weight ?? 0), 0)) : null);
+  const volume = volumeOf(numbers.map((n) => current[n]));
+  const lastVolume = volumeOf(Object.values(lastSets));
+  const volumeDiff = volume != null && lastVolume != null ? delta(volume, lastVolume, " kg") : null;
+  const percent = volumeDiff && lastVolume ? Math.round(((volume! - lastVolume) / lastVolume) * 100) : null;
   const top = maxOf(numbers.map((n) => current[n]));
   const lastTop = maxOf(Object.values(lastSets));
   return {
     sets: numbers.map((n) => ({ reps: current[n].reps, delta: delta(current[n].reps, lastSets[n]?.reps ?? null) })),
     total,
     totalDelta: hasLast ? delta(total, lastTotal) : null,
+    volume,
+    volumeDelta: volumeDiff && percent != null && volumeDiff.tone !== "same" ? { ...volumeDiff, text: `${volumeDiff.text} (${percent > 0 ? "+" : "−"}${Math.abs(percent)}%)` } : volumeDiff,
     newWeight: top != null && lastTop != null && top > lastTop ? { weight: top, gain: round2(top - lastTop) } : null,
   };
 }

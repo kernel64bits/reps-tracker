@@ -129,6 +129,13 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
             {recap.total} <small>reps</small>
             {recap.totalDelta ? <em className={`recap-delta recap-delta--${recap.totalDelta.tone}`}>{recap.totalDelta.text}</em> : null}
           </span>
+          <span className="recap-vs">vs last session</span>
+          {recap.volume != null ? (
+            <span className="recap-volume">
+              Volume {recap.volume} kg
+              {recap.volumeDelta ? <em className={`recap-delta--${recap.volumeDelta.tone}`}> {recap.volumeDelta.text}</em> : null}
+            </span>
+          ) : null}
           <span className="recap-sets">
             {recap.sets.map((set, i) => (
               <span key={i}>

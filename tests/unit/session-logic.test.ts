@@ -174,6 +174,21 @@ describe("buildRecap", () => {
     const r = buildRecap({ 1: v(8, 22.5), 2: v(8, 22.5) }, { 1: v(12), 2: v(12) }, 2);
     expect(r.newWeight).toEqual({ weight: 22.5, gain: 2.5 });
   });
+  it("compares volume (reps × kg) even when reps drop after a weight increase", () => {
+    const r = buildRecap({ 1: v(8, 22.5), 2: v(8, 22.5) }, { 1: v(12, 20), 2: v(12, 20) }, 2);
+    expect(r.totalDelta?.text).toBe("−8");
+    expect(r.volume).toBe(360);
+    expect(r.volumeDelta?.text).toBe("−120 kg (−25%)");
+  });
+  it("shows a volume gain with a percentage", () => {
+    const r = buildRecap({ 1: v(12, 22.5) }, { 1: v(12, 20) }, 1);
+    expect(r.volumeDelta?.text).toBe("+30 kg (+13%)");
+  });
+  it("has no volume for bodyweight without added weight", () => {
+    const r = buildRecap({ 1: v(8, null) }, { 1: v(7, null) }, 1);
+    expect(r.volume).toBeNull();
+    expect(r.volumeDelta).toBeNull();
+  });
   it("has no deltas or celebration without history", () => {
     const r = buildRecap({ 1: v(8), 2: v(8) }, {}, 2);
     expect(formatRecap(r)).toBe("8 · 8 · Total 16");
