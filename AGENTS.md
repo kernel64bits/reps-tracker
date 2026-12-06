@@ -3,7 +3,7 @@
 Reps tracker: a single-user gym rep-tracking app. English UI and code.
 
 - Stack: Next.js (App Router), plain `pg` (no ORM), PostgreSQL, Better Auth (email + password, sign-up disabled).
-- Work in Docker: `docker compose run --rm tools npm run verify` must pass before a change is done.
+- Work in Docker: `docker compose run --rm tools npm run verify` must pass before a change is done. E2E: `docker compose run --rm e2e` (own app + `reps_e2e` database, reset each run; never touches the dev `reps` database).
 - Migrations live in `db/migrations` (applied by `npm run db:migrate`); never edit an applied migration.
 - Accounts are created only with `npm run user:create -- <login> <password>` (a login without "@" is stored as `<login>@reps.local`).
 - Before implementing a ticket, choose the model for the work. Use the cheaper model (Haiku) for well-specified tickets that copy an existing pattern (CRUD pages, read-only views, config files). Use the stronger model (Sonnet) for tickets with real logic or UX feel (time handling, prefill rules, data correctness, core screens). State the choice and the reason in one line before starting; when delegating to a subagent, set its model explicitly.

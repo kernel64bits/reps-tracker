@@ -72,6 +72,39 @@ services:
       - dependencies:/app/node_modules
       - tools-next-cache:/app/.next
     command: ["npm", "run", "verify"]
+  # e2e runs against its own app and database (reps_e2e), never the dev ones.
+  e2e-prepare:
+    <<: *app
+    profiles: [test]
+    environment:
+      <<: *app-env
+      DATABASE_URL: postgresql://reps:reps@postgres:5432/reps_e2e
+      E2E_DATABASE_URL: postgresql://reps:reps@postgres:5432/reps_e2e
+    command:
+      - sh
+      - -c
+      - npx tsx scripts/e2e-reset.ts && npm run db:migrate && npm run user:create -- "$$E2E_EMAIL" "$$E2E_PASSWORD"
+  web-e2e:
+    <<: *app
+    profiles: [test]
+    environment:
+      <<: *app-env
+      DATABASE_URL: postgresql://reps:reps@postgres:5432/reps_e2e
+      BETTER_AUTH_URL: http://web-e2e:3000
+      BETTER_AUTH_TRUSTED_ORIGINS: http://web-e2e:3000
+    volumes:
+      - .:/app
+      - dependencies:/app/node_modules
+      - e2e-next-cache:/app/.next
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      start_period: 20s
+      retries: 30
+    depends_on:
+      e2e-prepare:
+        condition: service_completed_successfully
   e2e:
     image: mcr.microsoft.com/playwright:v1.64.1-noble
     working_dir: /app
@@ -79,17 +112,15 @@ services:
     init: true
     ipc: host
     environment:
-      PLAYWRIGHT_BASE_URL: http://web:3000
+      PLAYWRIGHT_BASE_URL: http://web-e2e:3000
       NPM_CONFIG_UPDATE_NOTIFIER: "false"
       E2E_EMAIL: e2e@example.test
       E2E_PASSWORD: local-development-only-password
-      # Used only when the e2e container builds and starts the app itself.
-      DATABASE_URL: postgresql://reps:reps@postgres:5432/reps
     volumes:
       - .:/app
       - browser-dependencies:/app/node_modules
     depends_on:
-      app:
+      web-e2e:
         condition: service_healthy
     command: ["sh", "-c", "npm ci && npx playwright test"]
 volumes:
@@ -97,4 +128,5 @@ volumes:
   browser-dependencies:
   next-cache:
   tools-next-cache:
+  e2e-next-cache:
   postgres-data:

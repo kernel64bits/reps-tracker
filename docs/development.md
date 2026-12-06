@@ -11,11 +11,11 @@ docker compose run --rm tools npm run test:integration
 docker compose run --rm e2e
 ```
 
-- Compose creates `reps` and `reps_test` databases on first start. All local credentials are disposable.
+- Compose creates `reps`, `reps_test` and `reps_e2e` databases on first start. All local credentials are disposable.
 - Source is mounted for live reload; after package changes run `docker compose run --rm tools npm ci`.
 - Migrations: add a numbered SQL file in `db/migrations` (`001_...`, `002_...`). Applied once, in a transaction; never edit an applied file.
 - Create the account: `docker compose exec app npm run user:create -- <login> '<password>' [name]`. A login without "@" is stored as `<login>@reps.local`. The script fails if the account already exists (no password reset; `docker compose down -v` starts over locally).
-- The e2e tests need the account `e2e@example.test` with the password from `compose.yaml`, created the same way, and run against the local database.
+- `docker compose run --rm e2e` is isolated from the dev app: it starts its own app (`web-e2e`) on its own database `reps_e2e`, which `e2e-prepare` drops, recreates (idempotent, works on an existing postgres volume), migrates and seeds with the account `e2e@example.test` before every run. Your `reps` data and open session are never touched. Stop the leftovers with `docker compose --profile test stop web-e2e`.
 - Icons: `npx tsx scripts/make-icons.ts` regenerates `public/icons/`.
 - `docker compose down -v` deletes local data.
 - Tickets: see [tickets/README](../tickets/README.md).

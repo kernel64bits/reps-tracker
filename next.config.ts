@@ -8,7 +8,7 @@ const config: NextConfig = {
     agentUpgrade: false,
   },
   // Explicit internal hostname used by the Compose browser-test runner.
-  allowedDevOrigins: ["web"],
+  allowedDevOrigins: ["web", "web-e2e"],
   async headers() {
     return [
       {

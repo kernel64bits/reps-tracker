@@ -19,6 +19,6 @@ describe("security headers", () => {
   it("keeps the existing Next.js settings", () => {
     expect(config.output).toBe("standalone");
     expect(config.poweredByHeader).toBe(false);
-    expect(config.allowedDevOrigins).toEqual(["web"]);
+    expect(config.allowedDevOrigins).toEqual(["web", "web-e2e"]);
   });
 });
