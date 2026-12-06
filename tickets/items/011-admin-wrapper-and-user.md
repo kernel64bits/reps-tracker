@@ -1,6 +1,6 @@
 # 011 — Admin wrapper and user creation
 
-Status: blocked (code done; the prod check waits on 010)
+Status: done
 
 Model: Haiku. Ports an existing pattern (`danse-competition/scripts/admin.sh`) and wraps the existing `user:create`.
 
@@ -21,4 +21,4 @@ Acceptance:
 
 Dependencies: 010 for the prod check (the project must have been deployed once so the schema is migrated).
 
-Validation (2026-12-06): the script is zsh (`#!/usr/bin/env zsh`). `zsh -n` passes and `verify` passes. Checked locally: bad target, bad command and missing arguments exit 2; mismatched and empty passwords are refused; a pooled URL and a non-postgres URL are refused before any container starts; `local user` created an account in the Compose database (removed afterwards); the prod path read `reps-prod-auth-secret` from the keychain. Not verified: `prod user` against the real Neon database, because the `reps-prod-db-url` keychain item and the first deploy (ticket 010) are still to do. shellcheck does not support zsh and is not used.
+Validation (2026-12-06): the script is zsh (`#!/usr/bin/env zsh`). `zsh -n` passes and `verify` passes. Checked locally: bad target, bad command and missing arguments exit 2; mismatched and empty passwords are refused; a pooled URL and a non-postgres URL are refused before any container starts; `local user` created an account in the Compose database (removed afterwards); the prod path read `reps-prod-auth-secret` from the keychain. Also verified on prod: `./scripts/admin.sh prod user ronan` created the account on the Neon database (host and database name printed, no credentials) and the owner signed in on the production site. shellcheck does not support zsh and is not used.

@@ -1,6 +1,6 @@
 # 010 — Deploy to Vercel and Neon
 
-Status: todo
+Status: done
 
 Purpose: run the app in production.
 
@@ -19,3 +19,5 @@ Still to do: commit `vercel.json`, push so Vercel deploys once and migrates the 
 - Optional: the integration also added variables the app does not use (`NEON_AUTH_*`, `NEON_DATA_API_URL`, `NEON_AI_GATEWAY_*`, `AWS_*`, `PG*`, `POSTGRES_*`); they are harmless.
 
 Account creation moves to ticket 011 (`scripts/admin.sh prod user`).
+
+Validation (2026-12-06): first production deploy built and migrated Neon (`Applied 001` to `004` in the build log, before `next build`). The public production domain is `https://reps-tracker-lilac.vercel.app`; `BETTER_AUTH_URL` was first set to a stale `-shravanoronana` URL (sign-in returned `403 INVALID_ORIGIN`), corrected to the lilac domain and redeployed. The account was created with `admin.sh prod user` and sign-in works on production (confirmed by the owner). `docs/deployment.md` documents the setup, the variables and the troubleshooting. No secrets in Git (the auth secret and DB URL live in the keychain). Not verified: that the cookie is `Secure` with a 30-day lifetime, that the seeded templates show on the production site, and a full session logged from the phone.
