@@ -93,6 +93,7 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
 
   const failedCount = Object.values(entries).filter((e) => e.failed).length;
   const doneCount = (index: number) => Object.keys(currentSets(index)).length;
+  const exercisesDone = plan.filter((ex, i) => doneCount(i) >= ex.sets).length;
   const setCount = exercise.sets;
   const last = lastTimeFor(lastTime[exercise.id] ?? {}, selected.set);
   const parsed = parseSet(inputs);
@@ -144,8 +145,11 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
         </>
       ) : null}
       <p className="logger-progress" aria-live="polite">
-        Exercise {selected.exercise + 1}/{plan.length} · Set {selected.set}/{setCount}
+        Exercise {selected.exercise + 1}/{plan.length} · Set {selected.set}/{setCount} · {exercisesDone}/{plan.length} done
       </p>
+      <div className="logger-overall" role="progressbar" aria-label="Exercises done" aria-valuemin={0} aria-valuemax={plan.length} aria-valuenow={exercisesDone}>
+        <span style={{ width: `${(exercisesDone / plan.length) * 100}%` }} />
+      </div>
       {failedCount ? (
         <div className="logger-failed" role="alert">
           <span>Not saved ({failedCount})</span>
@@ -155,12 +159,22 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
 
       {plan.map((ex, index) => {
         const active = index === selected.exercise;
+        const done = doneCount(index);
+        const state = done >= ex.sets ? "done" : done > 0 ? "progress" : "todo";
         return (
-          <section key={ex.id} className={active ? "logger-ex logger-ex--active" : "logger-ex"}>
+          <section key={ex.id} className={`logger-ex logger-ex--${state}${active ? " logger-ex--active" : ""}`}>
             <button type="button" className="logger-ex-head" onClick={() => selectExercise(index)} aria-expanded={active}>
               <strong>{index + 1}. {ex.title}</strong>
-              <span className="field-hint">{doneCount(index) >= ex.sets ? "Done" : `${doneCount(index)}/${ex.sets} sets`}</span>
+              <span className={`logger-status logger-status--${state}`}>
+                {state === "done" ? <><Icon name="check" /> Done</> : `${done}/${ex.sets} sets`}
+              </span>
             </button>
+            <div className="logger-segments" aria-hidden="true">
+              {Array.from({ length: ex.sets }, (_, i) => {
+                const entry = entries[setKey(ex.id, i + 1)];
+                return <i key={i} className={entry && !entry.failed ? "is-done" : undefined} />;
+              })}
+            </div>
             {active ? (
               <div className="logger-body">
                 {ex.description ? <p className="field-hint">{ex.description}</p> : null}
