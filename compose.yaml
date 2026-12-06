@@ -84,6 +84,14 @@ services:
       - sh
       - -c
       - npx tsx scripts/e2e-reset.ts && npm run db:migrate && npm run user:create -- "$$E2E_EMAIL" "$$E2E_PASSWORD"
+  # Drops reps_e2e after a run (used by scripts/e2e.sh).
+  e2e-clean:
+    <<: *app
+    profiles: [test]
+    environment:
+      <<: *app-env
+      E2E_DATABASE_URL: postgresql://reps:reps@postgres:5432/reps_e2e
+    command: ["npx", "tsx", "scripts/e2e-reset.ts", "--drop"]
   web-e2e:
     <<: *app
     profiles: [test]
