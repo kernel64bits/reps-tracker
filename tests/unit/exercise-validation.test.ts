@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { parseExercise } from "../../src/features/exercises/validation";
+
+const form = (o: Record<string, string>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries({ title: "Pompes", rep_min: "8", rep_max: "12", weight_step: "2.5", ...o })) f.set(k, v);
+  return f;
+};
+
+describe("parseExercise", () => {
+  it("accepts valid input, trims and accepts a decimal comma", () => {
+    const { values, errors } = parseExercise(form({ title: "  Pompes ", weight_step: "1,25", is_bodyweight: "on" }));
+    expect(errors).toEqual({});
+    expect(values).toMatchObject({ title: "Pompes", weight_step: 1.25, is_bodyweight: true });
+  });
+  it("rejects an empty title", () => expect(parseExercise(form({ title: " " })).errors.title).toBeDefined());
+  it("rejects rep_max below rep_min", () => expect(parseExercise(form({ rep_min: "10", rep_max: "8" })).errors.rep_max).toBeDefined());
+  it("rejects a non-positive weight step", () => {
+    expect(parseExercise(form({ weight_step: "0" })).errors.weight_step).toBeDefined();
+    expect(parseExercise(form({ weight_step: "" })).errors.weight_step).toBeDefined();
+  });
+});

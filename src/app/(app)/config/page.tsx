@@ -1,8 +1,12 @@
+import { Card, LinkButton, Page } from "@/components/ui";
+
 export default function ConfigPage() {
   return (
-    <>
+    <Page width="narrow">
       <h1>Config</h1>
-      <p>Coming soon.</p>
-    </>
+      <Card style={{ display: "grid", gap: 12, padding: 16 }}>
+        <LinkButton href="/config/exercises" variant="secondary">Exercises</LinkButton>
+      </Card>
+    </Page>
   );
 }

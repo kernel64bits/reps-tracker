@@ -1,6 +1,6 @@
 # 004 — Config: exercises
 
-Status: todo
+Status: done
 
 Purpose: manage the exercise catalog.
 
