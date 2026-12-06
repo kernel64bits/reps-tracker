@@ -34,7 +34,21 @@
   padding: 0;
   list-style: none;
 }
+.shell-nav {
+  position: relative;
+}
+.shell-pill {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  transition: transform 0.3s cubic-bezier(0.3, 0.9, 0.3, 1), height 0.3s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
 .shell-link {
+  position: relative;
+  transition: color 0.2s;
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -44,14 +58,18 @@
   font-weight: 600;
   text-decoration: none;
 }
-.shell-link:hover {
+.shell-link:hover:not(.shell-link--active) {
   background: var(--primary-soft);
-  color: var(--primary);
 }
+.shell-link:hover,
 .shell-link--active,
 .shell-link--active:hover {
-  background: var(--primary-soft);
   color: var(--primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell-pill {
+    transition: none;
+  }
 }
 
 /* Signed-in name and role badge: in the drawer on phone, in the top bar on laptop. */

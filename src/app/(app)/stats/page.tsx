@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { Card, Page } from "@/components/ui";
 import { formatMinutes } from "@/features/sessions/logic";
 import { chartRows } from "@/features/stats/chart-data";
 import { change, parseRange, RANGES, type Change, type RangeKey } from "@/features/stats/logic";
 import { getStats } from "@/features/stats/queries";
+import { RangeSwitch } from "@/features/stats/RangeSwitch";
 import { StatsChart } from "@/features/stats/StatsChart";
 import "@/features/stats/stats.css";
 import { getPool } from "@/server/db/client";
@@ -64,13 +64,8 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
         </p>
       </Card>
 
-      <nav className="range-switch" aria-label="Period">
-        {(Object.keys(RANGES) as RangeKey[]).map((key) => (
-          <Link key={key} href={`/stats?range=${key}`} className={key === range ? "range-link range-link--active" : "range-link"} aria-current={key === range ? "page" : undefined}>
-            {RANGES[key].label}
-          </Link>
-        ))}
-      </nav>
+      <div className="stats-body">
+        <RangeSwitch options={(Object.keys(RANGES) as RangeKey[]).map((key) => ({ key, label: RANGES[key].label }))} active={range} />
       <p className="field-hint">Last {days} days compared with the {days} days before.</p>
 
       <section className="stats-section" aria-label="Sessions">
@@ -97,6 +92,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
         </Card>
         <p className="field-hint">Time includes the warmup. Auto-closed sessions are not counted in time.</p>
       </section>
+      </div>
     </Page>
   );
 }

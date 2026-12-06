@@ -1,4 +1,5 @@
 .range-switch {
+  position: relative;
   display: flex;
   gap: 4px;
   padding: 4px;
@@ -7,7 +8,18 @@
   border-radius: 999px;
   background: var(--surface);
 }
+.range-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  transition: transform 0.3s cubic-bezier(0.3, 0.9, 0.3, 1), width 0.3s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
 .range-link {
+  position: relative;
+  transition: color 0.2s;
   flex: 1 0 auto;
   padding: 10px 16px;
   border-radius: 999px;
@@ -19,8 +31,26 @@
 }
 .range-link:hover,
 .range-link--active {
-  background: var(--primary-soft);
   color: var(--primary);
+}
+.range-link:hover:not(.range-link--active) {
+  background: var(--primary-soft);
+}
+.stats-body {
+  display: grid;
+  gap: 16px;
+}
+.stats-body .stats-section,
+.stats-body .field-hint {
+  transition: opacity 0.2s;
+}
+.stats-body:has(.range-switch[data-pending]) .stats-section {
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: reduce) {
+  .range-pill {
+    transition: none;
+  }
 }
 .stats-section {
   display: grid;
