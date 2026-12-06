@@ -25,7 +25,7 @@
   transform: rotate(45deg);
   transition: transform 0.15s;
 }
-.config-item[open] > .config-item-summary::after {
+.config-item[open]:not([data-closing]) > .config-item-summary::after {
   transform: rotate(-135deg);
 }
 .config-item-text {

@@ -10,8 +10,7 @@ export function StartCard({ children }: { children: ReactNode }) {
       className="start-card"
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("summary, button, a, input")) return;
-        const details = e.currentTarget.querySelector("details");
-        if (details) details.open = !details.open;
+        e.currentTarget.querySelector<HTMLElement>("details > summary")?.click();
       }}
     >
       {children}

@@ -431,24 +431,3 @@
     width: 100%;
   }
 }
-
-/* Smooth open/close of collapsible boxes (config rows, start cards). Browsers without ::details-content snap instead. */
-:root {
-  interpolate-size: allow-keywords;
-}
-details.config-item::details-content,
-.start-card details::details-content {
-  block-size: 0;
-  overflow: clip;
-  transition: block-size 0.3s cubic-bezier(0.3, 0.9, 0.3, 1), content-visibility 0.3s allow-discrete;
-}
-details.config-item[open]::details-content,
-.start-card details[open]::details-content {
-  block-size: auto;
-}
-@media (prefers-reduced-motion: reduce) {
-  details.config-item::details-content,
-  .start-card details::details-content {
-    transition: none;
-  }
-}

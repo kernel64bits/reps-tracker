@@ -1,3 +1,4 @@
+import { AnimatedDetails } from "@/components/AnimatedDetails";
 import { Badge, Button, Card, LinkButton, Page } from "@/components/ui";
 import { startSession } from "@/features/sessions/actions";
 import { getOpenSession, getStartChoices } from "@/features/sessions/queries";
@@ -24,7 +25,7 @@ export default async function HomePage() {
             const suggested = t.id === choices!.suggestedId;
             return (
               <StartCard key={t.id}>
-                <details name="start-session" open={suggested}>
+                <AnimatedDetails group="start-session" open={suggested}>
                   <summary className="start-card-head">
                     <h3>{t.name}</h3>
                     {suggested && <Badge tone="violet">Suggested next</Badge>}
@@ -45,7 +46,7 @@ export default async function HomePage() {
                     </Button>
                   </form>
                   </div>
-                </details>
+                </AnimatedDetails>
               </StartCard>
             );
           })}
