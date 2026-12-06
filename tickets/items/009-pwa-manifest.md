@@ -1,0 +1,12 @@
+# 009 — PWA manifest
+
+Status: todo
+
+Purpose: installable on the phone home screen.
+
+Scope: `app/manifest.ts` (name, `display: standalone`, theme/background colors), icons (192, 512, maskable, apple touch). No service worker.
+
+Acceptance:
+- Lighthouse/DevTools shows a valid manifest and icons; "Add to home screen" opens standalone.
+
+Dependencies: 001.
