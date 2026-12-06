@@ -1,6 +1,6 @@
 # 007 — Use mode: set logging screen
 
-Status: todo
+Status: done
 
 Purpose: the main screen used between sets.
 
@@ -13,3 +13,5 @@ Acceptance:
 - Unit tests for prefill and stepper logic; e2e for logging a full exercise; 375px check, buttons at least 44px.
 
 Dependencies: 006.
+
+Validation: unit tests for prefill, stepper, parsing, next set; integration test for last-time and last-comment lookup; e2e at 375px (type weight, stepper, carry-forward, note, reload, Validate button at least 44px). Not-saved/retry state is implemented but not covered by e2e.

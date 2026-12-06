@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { Button, Page } from "@/components/ui";
 import { finishSession, startWorkout } from "@/features/sessions/actions";
-import { getPlan, getSession } from "@/features/sessions/queries";
+import { getLastComments, getLastTime, getLoggedSets, getPlan, getSession } from "@/features/sessions/queries";
+import { SetLogger } from "@/features/sessions/SetLogger";
 import { Stopwatch } from "@/features/sessions/Stopwatch";
 import "@/features/sessions/sessions.css";
 import { getPool } from "@/server/db/client";
@@ -32,11 +33,17 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   }
 
   const plan = await getPlan(db, session.template_id);
+  const ids = plan.map((e) => e.id);
+  const [logged, lastTime, lastComments] = await Promise.all([
+    getLoggedSets(db, session.id),
+    getLastTime(db, ids, session.id),
+    getLastComments(db, ids, session.id),
+  ]);
   return (
     <Page width="narrow">
       <h1>Session {session.template_name}</h1>
       {stopwatch}
-      <ul>{plan.map((e) => <li key={e.id}>{e.title}: {e.sets} sets</li>)}</ul>
+      <SetLogger sessionId={session.id} plan={plan} logged={logged} lastTime={lastTime} lastComments={lastComments} />
       <form action={finishSession} className="session-actions">
         {hidden}
         <Button type="submit" variant="secondary">Finish session</Button>

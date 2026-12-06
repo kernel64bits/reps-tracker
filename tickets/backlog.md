@@ -8,7 +8,7 @@
 | 004 | [Config: exercises](items/004-config-exercises.md) | done |
 | 005 | [Config: templates](items/005-config-templates.md) | done |
 | 006 | [Use mode: session lifecycle](items/006-session-lifecycle.md) | done |
-| 007 | [Use mode: set logging screen](items/007-set-logging.md) | todo |
+| 007 | [Use mode: set logging screen](items/007-set-logging.md) | done |
 | 008 | [History and corrections](items/008-history.md) | todo |
 | 009 | [PWA manifest](items/009-pwa-manifest.md) | todo |
 | 010 | [Deploy to Vercel and Neon](items/010-deploy.md) | todo |
