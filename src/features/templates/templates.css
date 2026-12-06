@@ -1,0 +1,48 @@
+.template-name-form {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.template-name-form .field {
+  flex: 1 1 160px;
+}
+.template-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.template-row:last-child {
+  border-bottom: 0;
+}
+.template-row-title {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.template-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.template-row form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.template-count {
+  width: 64px;
+  text-align: center;
+}
+.template-add {
+  display: flex;
+  gap: 8px;
+  padding: 14px 16px;
+}
+.template-add select {
+  flex: 1;
+  min-width: 0;
+}

@@ -1,6 +1,6 @@
 # 002 — Single-user authentication
 
-Status: todo (being worked on with 001)
+Status: done
 
 Purpose: protect the app with one email + password account.
 
@@ -15,3 +15,5 @@ Acceptance:
 Out of scope: password reset by email, passkeys, rate limiting.
 
 Dependencies: 001, 003 (auth tables in the baseline migration).
+
+Validation: login, rolling session and user:create covered by the login e2e tests.

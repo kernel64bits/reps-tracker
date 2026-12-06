@@ -1,6 +1,6 @@
 # 005 — Config: templates
 
-Status: todo
+Status: done
 
 Purpose: define what each session type contains.
 
@@ -13,3 +13,5 @@ Acceptance:
 - e2e: reorder and change set count.
 
 Dependencies: 004.
+
+Validation: verify and e2e pass (templates.spec.ts: create, add, reorder, set count, remove; 375px). Up/down is one atomic UPDATE of all positions.

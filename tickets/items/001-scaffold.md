@@ -1,6 +1,6 @@
 # 001 — Scaffold from danse-competition
 
-Status: in-progress
+Status: done
 
 Purpose: start from the reference project's stack, Docker setup and design system, without competition code.
 
@@ -12,3 +12,5 @@ Acceptance:
 - Nav works at 375px.
 
 Dependencies: none.
+
+Validation: scaffold runs in Docker; verify passes.

@@ -1,17 +1,9 @@
 import { expect, test } from "@playwright/test";
-
-// Needs the e2e account: npm run user:create -- "$E2E_EMAIL" "$E2E_PASSWORD"
-const email = process.env.E2E_EMAIL ?? "e2e@example.test";
-const password = process.env.E2E_PASSWORD ?? "";
+import { login, password } from "./helpers";
 
 test("config exercises: create, error, edit, archive; fits 375px", async ({ page }) => {
   test.skip(!password, "E2E_PASSWORD is required");
-  await page.setViewportSize({ width: 375, height: 700 });
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Reps tracker" })).toBeVisible();
+  await login(page);
   await page.goto("/config/exercises/new");
 
   await page.getByLabel("Min reps").fill("10");
