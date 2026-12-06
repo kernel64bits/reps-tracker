@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { startTransition, useActionState, useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui";
 import { saveExercise } from "./actions";
 import type { Exercise } from "./queries";
@@ -33,8 +33,15 @@ export function ExerciseForm({ exercise, templateId, setCount }: { exercise: Exe
     </div>
   );
 
+  // Submitted by hand instead of through `<form action>`: React resets such a form after the action, which un-ticked the controlled checkboxes.
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => action(data));
+  };
+
   return (
-    <form action={action} className="exercise-form" noValidate>
+    <form onSubmit={onSubmit} className="exercise-form" noValidate>
       <input type="hidden" name="id" value={exercise.id} />
       <input type="hidden" name="template_id" value={templateId} />
       {field("title", "Name")}
