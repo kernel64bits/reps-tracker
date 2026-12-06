@@ -18,7 +18,10 @@ test("session: start, warmup, start workout, log sets, finish, see it in history
     await page.goto("/");
   }
 
-  await page.getByRole("button", { name: "Start session B" }).click();
+  // Only the suggested card is open; expand B when it is not the suggested one.
+  const start = page.getByRole("button", { name: "Start session B" });
+  if (!(await start.isVisible())) await page.locator("summary", { has: page.getByRole("heading", { name: "B", exact: true }) }).click();
+  await start.click();
   await expect(page.getByRole("timer", { name: "Warmup time" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("timer", { name: "Warmup time" })).toBeVisible();
@@ -41,6 +44,10 @@ test("session: start, warmup, start workout, log sets, finish, see it in history
   await page.getByRole("button", { name: "Validate set" }).click();
   await expect(page.getByText("Exercise 2/7 · Set 1/3")).toBeVisible();
   await expect(page.getByRole("status")).toContainText("reps");
+  await page.waitForTimeout(500); // the popup does not close by itself
+  await expect(page.getByRole("status")).toBeVisible();
+  await page.getByRole("button", { name: "Close recap" }).click({ position: { x: 5, y: 5 } });
+  await expect(page.getByRole("status")).toHaveCount(0);
   await page.getByRole("button", { name: /^1\. Presse/ }).click();
 
   // Reload keeps the logged sets.

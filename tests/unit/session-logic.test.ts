@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  AUTO_CLOSE_AFTER_MS, autoCloseAt, buildRecap, delta, formatRecap, suggestNextLoad, type SetValues, formatClock, lastDoneLabel, lastTimeFor, localDay, nextSet, parseSet, prefill, setKey, stepValue, stopwatch, suggestNextTemplate,
+  AUTO_CLOSE_AFTER_MS, autoCloseAt, orderForStart, buildRecap, delta, formatRecap, suggestNextLoad, type SetValues, formatClock, lastDoneLabel, lastTimeFor, localDay, nextSet, parseSet, prefill, setKey, stepValue, stopwatch, suggestNextTemplate,
 } from "../../src/features/sessions/logic";
 
 const H = AUTO_CLOSE_AFTER_MS;
@@ -193,5 +193,18 @@ describe("buildRecap", () => {
     const r = buildRecap({ 1: v(8), 2: v(8) }, {}, 2);
     expect(formatRecap(r)).toBe("8 · 8 · Total 16");
     expect(r.newWeight).toBeNull();
+  });
+});
+
+describe("orderForStart", () => {
+  const t = (id: string, lastDoneAt: number | null) => ({ id, lastDoneAt });
+  it("puts the suggested first, then least recently done to most recent", () => {
+    const out = orderForStart([t("A", 300), t("B", 100), t("C", 200)], "C");
+    expect(out.map((x) => x.id)).toEqual(["C", "B", "A"]);
+  });
+  it("lists never-done templates before done ones and keeps template order on ties", () => {
+    const out = orderForStart([t("A", 500), t("B", null), t("C", null)], "A");
+    expect(out.map((x) => x.id)).toEqual(["A", "B", "C"]);
+    expect(orderForStart([t("A", 500), t("B", null), t("C", null)], null).map((x) => x.id)).toEqual(["B", "C", "A"]);
   });
 });

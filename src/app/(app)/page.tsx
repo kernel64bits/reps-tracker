@@ -23,24 +23,26 @@ export default async function HomePage() {
             const suggested = t.id === choices!.suggestedId;
             return (
               <Card key={t.id} className="start-card">
-                <div className="start-card-head">
-                  <h3>{t.name}</h3>
-                  {suggested && <Badge tone="violet">Suggested next</Badge>}
-                </div>
-                <ul className="start-exercises">
-                  {t.exercises.map((e) => (
-                    <li key={e.title}>
-                      {e.title} <span>· {e.set_count} {e.set_count === 1 ? "set" : "sets"}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="start-last">{t.lastDone}</p>
-                <form action={startSession}>
-                  <input type="hidden" name="template_id" value={t.id} />
-                  <Button type="submit" variant={suggested ? "primary" : "secondary"} className="button--large" style={{ width: "100%" }}>
-                    Start session {t.name}
-                  </Button>
-                </form>
+                <details open={suggested}>
+                  <summary className="start-card-head">
+                    <h3>{t.name}</h3>
+                    {suggested && <Badge tone="violet">Suggested next</Badge>}
+                    <span className="start-last">{t.lastDone}</span>
+                  </summary>
+                  <ul className="start-exercises">
+                    {t.exercises.map((e) => (
+                      <li key={e.title}>
+                        {e.title} <span>· {e.set_count} {e.set_count === 1 ? "set" : "sets"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <form action={startSession}>
+                    <input type="hidden" name="template_id" value={t.id} />
+                    <Button type="submit" variant={suggested ? "primary" : "secondary"} className="button--large" style={{ width: "100%" }}>
+                      Start session {t.name}
+                    </Button>
+                  </form>
+                </details>
               </Card>
             );
           })}

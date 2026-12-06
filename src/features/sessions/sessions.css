@@ -203,12 +203,19 @@
   gap: 12px;
   padding: 16px;
 }
+.start-card details {
+  display: grid;
+  gap: 12px;
+}
 .start-card-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
+  cursor: pointer;
+}
+.start-card-head .start-last {
+  margin-left: auto;
 }
 .start-card-head h3 {
   margin: 0;
@@ -256,11 +263,23 @@
   color: var(--success);
   font-weight: 600;
 }
+.recap-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  border: 0;
+  background: rgb(0 0 0 / 0.35);
+  cursor: default;
+}
+.recap-hint {
+  font-size: 0.7rem;
+  opacity: 0.55;
+}
 .recap {
   position: fixed;
   top: 50%;
   left: 50%;
-  z-index: 20;
+  z-index: 61;
   display: grid;
   gap: 8px;
   width: min(88vw, 360px);
@@ -325,7 +344,7 @@
 .confetti {
   position: fixed;
   inset: 0;
-  z-index: 19;
+  z-index: 62;
   overflow: hidden;
   pointer-events: none;
 }

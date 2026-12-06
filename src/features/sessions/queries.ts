@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 import { listTemplates } from "../templates/queries";
-import { autoCloseAt, lastDoneLabel, suggestNextTemplate, type SetValues } from "./logic";
+import { autoCloseAt, lastDoneLabel, orderForStart, suggestNextTemplate, type SetValues } from "./logic";
 
 export type Session = {
   id: string;
@@ -124,13 +124,14 @@ export async function getStartChoices(db: Pool, now = new Date(), timeZone = Int
   const suggestedId = suggestNextTemplate(templates.map((t) => t.id), latest?.template_id ?? null);
   return {
     suggestedId,
-    templates: templates.map((t) => {
+    templates: orderForStart(templates.map((t) => {
       const done = lastDone.find((r) => r.template_id === t.id);
       return {
         ...t,
         exercises: exercises.filter((e) => e.template_id === t.id),
+        lastDoneAt: done ? done.started_at.getTime() : null,
         lastDone: lastDoneLabel(done ? done.started_at.getTime() : null, now.getTime(), timeZone),
       };
-    }),
+    }), suggestedId),
   };
 }

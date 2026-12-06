@@ -186,3 +186,10 @@ export function formatRecap(r: Recap): string {
   const part = (label: string, d: Delta | null) => (d ? `${label} (${d.text})` : label);
   return [...r.sets.map((s) => part(String(s.reps), s.delta)), part(`Total ${r.total}`, r.totalDelta)].join(" · ");
 }
+
+// Start screen order: the suggested template first, then the others from least to most recently done
+// (never done first). Ties keep the template order.
+export function orderForStart<T extends { id: string; lastDoneAt: number | null }>(templates: T[], suggestedId: string | null): T[] {
+  const rank = (t: T) => (t.id === suggestedId ? -2 : (t.lastDoneAt ?? -1));
+  return templates.map((t, i) => ({ t, i })).sort((a, b) => rank(a.t) - rank(b.t) || a.i - b.i).map(({ t }) => t);
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button, Icon } from "@/components/ui";
 import { logSet } from "./actions";
 import { buildRecap, delta, formatRecap, formatSet, lastTimeFor, nextSet, parseSet, prefill, setKey, stepValue, suggestNextLoad, type Delta, type Recap, type SetInputs, type SetValues } from "./logic";
@@ -31,13 +31,6 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
   const [inputs, setInputs] = useState<SetInputs>(() => inputsFor(selected, entries));
   const [error, setError] = useState("");
   const [recap, setRecap] = useState<Recap | null>(null);
-
-  // Client-only toast: closes itself (longer text first for the plain recap).
-  useEffect(() => {
-    if (!recap) return;
-    const timer = setTimeout(() => setRecap(null), 3500);
-    return () => clearTimeout(timer);
-  }, [recap]);
 
   const exercise = plan[selected.exercise];
 
@@ -121,7 +114,9 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
         </span>
       ) : null}
       {recap ? (
-        <button type="button" className={`recap${recap.newWeight ? " recap--new" : ""}`} role="status" aria-label={formatRecap(recap)} onClick={() => setRecap(null)}>
+        <>
+        <button type="button" className="recap-backdrop" aria-label="Close recap" onClick={() => setRecap(null)} />
+        <div className={`recap${recap.newWeight ? " recap--new" : ""}`} role="status" aria-label={formatRecap(recap)}>
           {recap.newWeight ? (
             <strong>New weight {recap.newWeight.weight} kg (+{recap.newWeight.gain})</strong>
           ) : null}
@@ -144,7 +139,9 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
               </span>
             ))}
           </span>
-        </button>
+          <span className="recap-hint">Tap outside to close</span>
+        </div>
+        </>
       ) : null}
       <p className="logger-progress" aria-live="polite">
         Exercise {selected.exercise + 1}/{plan.length} · Set {selected.set}/{setCount}
