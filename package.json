@@ -15,6 +15,7 @@
     "test:integration": "vitest run tests/integration",
     "test:e2e": "playwright test",
     "db:migrate": "tsx scripts/migrate.ts",
+    "db:reset": "tsx scripts/reset.ts",
     "user:create": "tsx scripts/create-user.ts",
     "verify": "npm run check && npm test && npm run build",
     "verify:all": "npm run verify && npm run test:integration && npm run test:e2e"

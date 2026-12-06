@@ -19,7 +19,7 @@ it("creates the auth and app tables and records each migration once", async () =
   expect(await names("SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY 1")).toEqual([
     "account", "exercise", "schema_migrations", "session", "set_log", "template", "template_exercise", "user", "verification", "workout_session",
   ]);
-  expect(await names("SELECT name FROM schema_migrations ORDER BY 1")).toEqual(["001_baseline.sql", "002_schema.sql", "003_seed.sql"]);
+  expect(await names("SELECT name FROM schema_migrations ORDER BY 1")).toEqual(["001_baseline.sql", "002_schema.sql", "003_seed.sql", "004_delete_support.sql"]);
 });
 
 it("seeds template A with 5 exercises and B with 7, no logs, and reapplying the seed is a no-op", async () => {

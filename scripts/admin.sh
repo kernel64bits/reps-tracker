@@ -4,36 +4,43 @@
 #
 # Usage:
 #   ./scripts/admin.sh <local|prod> user <login> [name]
+#   ./scripts/admin.sh <local|prod> reset
 #
 # local: gathers nothing. The container uses the Compose defaults (local development database).
 #
 # prod:
-#   BETTER_AUTH_SECRET  from the environment if set, else the macOS login keychain item
+#   BETTER_AUTH_SECRET  (user only) from the environment if set, else the macOS login keychain item
 #                       "reps-prod-auth-secret", else a hidden prompt.
 #   ADMIN_DATABASE_URL  from the environment if set, else the keychain item "reps-prod-db-url",
 #                       else a hidden prompt. It must be the direct (not pooled) Neon URL.
 #   Both go to the container by name (-e NAME), so the values never appear in the process
 #   argument list. The target host and database name are printed before anything is written.
 #
-# The password is read with a hidden prompt (asked twice) and passed as ADMIN_PASSWORD.
+# user:  the password is read with a hidden prompt (asked twice) and passed as ADMIN_PASSWORD.
+# reset: prints a dry run (schemas, tables, row counts), then asks for confirmation (prod: type the
+#        database name; local: y) before it wipes the database and re-runs the migrations. A reset
+#        removes the account too: run `user` again afterwards.
 #
 # Keychain items (created once on the Mac; type the value at the prompt, never in the command
 # line, a file or Git). See docs/deployment.md.
 #   security add-generic-password -s reps-prod-auth-secret -a "$USER" -w
 #   security add-generic-password -s reps-prod-db-url -a "$USER" -w
 #
-# Exit status: 2 for usage errors, 1 for a missing or invalid input, otherwise the status of the
-# container command.
+# Exit status: 2 for usage errors, 1 for a missing or invalid input or a declined confirmation,
+# otherwise the status of the container command.
 set -euo pipefail
 
 usage() {
   cat >&2 <<'EOF'
 Usage: scripts/admin.sh <local|prod> user <login> [name]
+       scripts/admin.sh <local|prod> reset
 
-  Creates an account. The password is asked at a hidden prompt.
+  user   Creates an account. The password is asked at a hidden prompt.
+  reset  Wipes the database after a dry run and a confirmation, then re-runs the migrations.
   Examples:
     scripts/admin.sh local user alex
     scripts/admin.sh prod user alex "Alex G."
+    scripts/admin.sh prod reset
 EOF
   exit 2
 }
@@ -67,8 +74,28 @@ secret_from_keychain_or_prompt() {
   printf '%s' "$value"
 }
 
+# prod only: gather the direct database URL, validate it, print the target (never the credentials)
+# and export it as DATABASE_URL for the container. Sets db_name.
+load_prod_database_url() {
+  if [[ -z "${ADMIN_DATABASE_URL:-}" ]]; then
+    ADMIN_DATABASE_URL="$(secret_from_keychain_or_prompt reps-prod-db-url "direct database URL")"
+  fi
+  case "$ADMIN_DATABASE_URL" in
+    postgres://* | postgresql://*) ;;
+    *) fail "the database URL must start with postgres:// or postgresql://." ;;
+  esac
+  local db_host
+  db_host="$(printf '%s' "$ADMIN_DATABASE_URL" | sed -E 's#^[a-z]+://[^@]*@([^/:?]+).*#\1#')"
+  db_name="$(printf '%s' "$ADMIN_DATABASE_URL" | sed -E 's#^[^@]*@[^/]*/([^?]*).*#\1#')"
+  case "$db_host" in
+    *-pooler*) fail "the database URL is a pooled one (host $db_host). Use the direct URL." ;;
+  esac
+  echo "target prod: host $db_host database $db_name" >&2
+  export DATABASE_URL="$ADMIN_DATABASE_URL"
+}
+
 run_in_tools() {
-  # -T: no TTY needed (the password comes from the environment, not from the container's stdin).
+  # -T: no TTY needed (secrets come from the environment, not from the container's stdin).
   # --no-deps on prod: do not start the local database for a hosted target.
   local -a deps=()
   [[ "$target" == prod ]] && deps=(--no-deps)
@@ -96,27 +123,37 @@ case "$subcommand" in
       if [[ -z "${BETTER_AUTH_SECRET:-}" ]]; then
         BETTER_AUTH_SECRET="$(secret_from_keychain_or_prompt reps-prod-auth-secret BETTER_AUTH_SECRET)"
       fi
-      if [[ -z "${ADMIN_DATABASE_URL:-}" ]]; then
-        ADMIN_DATABASE_URL="$(secret_from_keychain_or_prompt reps-prod-db-url "direct database URL")"
-      fi
-
-      case "$ADMIN_DATABASE_URL" in
-        postgres://* | postgresql://*) ;;
-        *) fail "the database URL must start with postgres:// or postgresql://." ;;
-      esac
-      db_host="$(printf '%s' "$ADMIN_DATABASE_URL" | sed -E 's#^[a-z]+://[^@]*@([^/:?]+).*#\1#')"
-      db_name="$(printf '%s' "$ADMIN_DATABASE_URL" | sed -E 's#^[^@]*@[^/]*/([^?]*).*#\1#')"
-      case "$db_host" in
-        *-pooler*) fail "the database URL is a pooled one (host $db_host). Use the direct URL." ;;
-      esac
-      echo "target prod: host $db_host database $db_name" >&2
-
+      load_prod_database_url
       export BETTER_AUTH_SECRET
-      export DATABASE_URL="$ADMIN_DATABASE_URL"
       env_flags+=(-e BETTER_AUTH_SECRET -e DATABASE_URL)
     fi
 
     run_in_tools "${env_flags[@]}" tools npm run user:create -- "$login" ${name:+"$name"}
+    ;;
+  reset)
+    (( $# == 0 )) || usage
+
+    env_flags=()
+    if [[ "$target" == prod ]]; then
+      load_prod_database_url
+      env_flags=(-e DATABASE_URL)
+    else
+      db_name="the local development database"
+    fi
+
+    # Dry run first: nothing is written.
+    run_in_tools "${env_flags[@]}" tools npm run db:reset
+
+    if [[ "$target" == prod ]]; then
+      read -r "answer?This WIPES the prod database. Type the database name ($db_name) to confirm: " || true
+      [[ "${answer:-}" == "$db_name" ]] || fail "confirmation did not match, nothing was changed."
+    else
+      read -r "answer?This WIPES the local development database. Continue? [y/N] " || true
+      [[ "${answer:-}" == [yY] ]] || fail "not confirmed, nothing was changed."
+    fi
+
+    run_in_tools "${env_flags[@]}" tools npm run db:reset -- --yes
+    echo "Done. The account was removed: run ./scripts/admin.sh $target user <login>" >&2
     ;;
   *)
     usage

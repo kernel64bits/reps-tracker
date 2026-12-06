@@ -1,6 +1,6 @@
 # 012 — Admin database reset
 
-Status: todo
+Status: blocked (code done; the prod check waits on 010 and the `reps-prod-db-url` keychain item)
 
 Model: Sonnet. Destructive, so the confirmation and the schema handling must be right.
 
@@ -19,3 +19,5 @@ Acceptance:
 - An integration test covers the reset against the local `*_test` database (drop, migrate, empty tables). `docker compose run --rm tools npm run verify` passes.
 
 Dependencies: 011.
+
+Validation (2026-12-06): `scripts/reset.ts` and `npm run db:reset` added; `admin.sh <local|prod> reset` added to the zsh wrapper. The Neon-owned schemas `neon` and `neon_auth` are never dropped (the integration may have created `neon_auth`). `tests/integration/reset.test.ts` (3 tests) passes against `reps_test`: the dry run changes nothing, `--yes` wipes data and extra schemas and rebuilds from the migrations, and an extension in a dropped schema is refused with nothing dropped. The full integration suite passes (12 tests); I also fixed a stale expectation in `database.test.ts` (it listed three migrations, `004_delete_support.sql` exists). Wrapper checked: extra argument exits 2, pooled and non-postgres URLs are refused, the local dry run only reads, and answering `n` aborts with nothing changed. Not verified: the destructive path through `admin.sh` on the local dev database (deliberately not run, it holds real data), and any run against the real Neon database (the keychain item and first deploy are still to do).
