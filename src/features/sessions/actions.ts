@@ -5,6 +5,7 @@ import { requireSession } from "@/server/auth/session";
 import { getPool } from "@/server/db/client";
 import { getOpenSession } from "./queries";
 import { parseSet } from "./logic";
+import { streakCompletedBy } from "../stats/queries";
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "");
 
@@ -32,8 +33,11 @@ export async function startWorkout(form: FormData) {
 export async function finishSession(form: FormData) {
   await requireSession();
   const id = text(form, "id");
-  await getPool().query("UPDATE workout_session SET status = 'finished', ended_at = now() WHERE id = $1 AND status = 'open'", [id]);
-  redirect(`/history/${id}`);
+  const db = getPool();
+  const { rowCount } = await db.query("UPDATE workout_session SET status = 'finished', ended_at = now() WHERE id = $1 AND status = 'open'", [id]);
+  // Closing the last missing session of the week: tell the history page to celebrate the streak.
+  const streak = rowCount ? await streakCompletedBy(db, id) : null;
+  redirect(streak ? `/history/${id}?streak=${streak}` : `/history/${id}`);
 }
 
 export type LogSetInput = { sessionId: string; exerciseId: string; setNumber: number; reps: string; weight: string; comment: string };

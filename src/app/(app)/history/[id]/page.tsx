@@ -4,20 +4,23 @@ import { correctComment, correctSet } from "@/features/history/actions";
 import { getHistorySets } from "@/features/history/queries";
 import { durations, formatMinutes } from "@/features/sessions/logic";
 import { getSession } from "@/features/sessions/queries";
+import { StreakCelebration } from "@/features/stats/StreakCelebration";
 import "@/features/sessions/sessions.css";
 import { getPool } from "@/server/db/client";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-export default async function HistoryDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function HistoryDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ streak?: string }> }) {
   const db = getPool();
   const session = await getSession(db, (await params).id);
   if (!session) notFound();
   if (session.status === "open") redirect(`/session/${session.id}`);
+  const streak = Number((await searchParams).streak);
   const groups = await getHistorySets(db, session.id);
   const d = durations({ startedAt: session.started_at.getTime(), warmupEndedAt: session.warmup_ended_at?.getTime() ?? null, endedAt: session.ended_at?.getTime() ?? null });
   return (
     <Page width="narrow">
+      {Number.isInteger(streak) && streak > 0 ? <StreakCelebration weeks={streak} /> : null}
       <h1>Session {session.template_name}</h1>
       <p className="field-hint">
         {dateFormat.format(session.started_at)}{" "}

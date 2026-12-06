@@ -43,11 +43,11 @@ test("session: start, warmup, start workout, log sets, finish, see it in history
   await expect(page.getByText("Exercise 1/7 · Set 3/3")).toBeVisible();
   await page.getByRole("button", { name: "Validate set" }).click();
   await expect(page.getByText("Exercise 2/7 · Set 1/3")).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("reps");
+  await expect(page.locator(".recap[role=status]")).toContainText("reps");
   await page.waitForTimeout(500); // the popup does not close by itself
-  await expect(page.getByRole("status")).toBeVisible();
+  await expect(page.locator(".recap[role=status]")).toBeVisible();
   await page.getByRole("button", { name: "Close recap" }).click({ position: { x: 5, y: 5 } });
-  await expect(page.getByRole("status")).toHaveCount(0);
+  await expect(page.locator(".recap[role=status]")).toHaveCount(0);
   await page.getByRole("button", { name: /^1\. Presse/ }).click();
 
   // Reload keeps the logged sets.
@@ -81,6 +81,14 @@ test("session: start, warmup, start workout, log sets, finish, see it in history
   await page.reload();
   await expect(page.getByLabel(/Presse.* set 1 reps/)).toHaveValue("7");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // Streak celebration: shown once for ?streak=N, then the param is dropped.
+  await page.goto(`${new URL(page.url()).pathname}?streak=3`);
+  await expect(page.getByText("Week complete!")).toBeVisible();
+  await expect(page.getByText("3 weeks in a row")).toBeVisible();
+  await expect(page).not.toHaveURL(/streak=/);
+  await page.getByRole("button", { name: "Close celebration" }).click({ position: { x: 5, y: 5 } });
+  await expect(page.getByText("Week complete!")).toHaveCount(0);
 
   await page.goto("/history");
   await expect(page.locator("main li").first()).toContainText("Session B");
