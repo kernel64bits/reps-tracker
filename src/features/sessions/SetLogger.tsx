@@ -67,8 +67,10 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
   }
 
   function validate() {
-    const values = parseSet(inputs);
-    if (!values) return setError("Enter valid numbers.");
+    const parsedValues = parseSet(inputs);
+    if (!parsedValues) return setError("Enter valid numbers.");
+    // Bodyweight exercises have no weight input: they are stored as 0 kg, whatever was carried over from earlier sets.
+    const values = exercise.is_bodyweight ? { ...parsedValues, weight: 0 } : parsedValues;
     const next = { ...entries, [setKey(exercise.id, selected.set)]: { ...values, failed: false } };
     setEntries(next);
     void send(exercise.id, selected.set, values, comments[exercise.id] ?? "");
@@ -97,7 +99,7 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
   const setCount = exercise.sets;
   const last = lastTimeFor(lastTime[exercise.id] ?? {}, selected.set);
   const parsed = parseSet(inputs);
-  const suggestion = suggestNextLoad(lastTime[exercise.id] ?? {}, exercise.rep_min, exercise.rep_max, exercise.weight_step, exercise.is_assisted);
+  const suggestion = exercise.is_bodyweight ? null : suggestNextLoad(lastTime[exercise.id] ?? {}, exercise.rep_min, exercise.rep_max, exercise.weight_step, exercise.is_assisted);
   const suggestionApplied = suggestion != null && parsed?.weight === suggestion.weight && parsed.reps === suggestion.reps;
   const step = (field: "reps" | "weight", direction: 1 | -1) =>
     setInputs((prev) => ({ ...prev, [field]: stepValue(prev[field], direction, field === "reps" ? 1 : exercise.weight_step) }));
@@ -200,7 +202,9 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
                 <p className="logger-last">{last ? `Last time: ${formatSet(last)}` : "Last time: none"}</p>
 
                 <Stepper chip={delta(parsed?.reps ?? null, last?.reps ?? null)} label="Reps" value={inputs.reps} mode="numeric" onChange={(v) => setInputs({ ...inputs, reps: v })} onStep={(d) => step("reps", d)} />
-                <Stepper chip={weightDelta(parsed?.weight ?? null, last, ex.is_assisted)} label={ex.is_bodyweight ? "Added weight (kg, optional)" : ex.is_assisted ? "Assistance (kg)" : "Weight (kg)"} value={inputs.weight} mode="decimal" onChange={(v) => setInputs({ ...inputs, weight: v })} onStep={(d) => step("weight", d)} />
+                {ex.is_bodyweight ? null : (
+                  <Stepper chip={weightDelta(parsed?.weight ?? null, last, ex.is_assisted)} label={ex.is_assisted ? "Assistance (kg)" : "Weight (kg)"} value={inputs.weight} mode="decimal" onChange={(v) => setInputs({ ...inputs, weight: v })} onStep={(d) => step("weight", d)} />
+                )}
 
                 <div className="field">
                   <label htmlFor="comment">Note for this exercise (optional)</label>

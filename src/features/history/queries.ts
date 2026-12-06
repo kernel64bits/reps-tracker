@@ -10,12 +10,12 @@ export async function listHistory(db: Pool) {
   return rows;
 }
 
-export type HistorySet = { exercise_id: string; title: string; set_number: number; reps: number; weight: number | null; comment: string | null };
+export type HistorySet = { exercise_id: string; title: string; set_number: number; reps: number; weight: number | null; comment: string | null; is_bodyweight: boolean };
 
 // Sets of a session, grouped by exercise in the order they were first logged (free order).
 export async function getHistorySets(db: Pool, sessionId: string) {
   const { rows } = await db.query<HistorySet>(
-    `SELECT sl.exercise_id, e.title, sl.set_number, sl.reps, sl.weight_kg::float8 AS weight, sl.comment
+    `SELECT sl.exercise_id, e.title, sl.set_number, sl.reps, sl.weight_kg::float8 AS weight, sl.comment, e.is_bodyweight
      FROM set_log sl JOIN exercise e ON e.id = sl.exercise_id
      WHERE sl.session_id = $1
      ORDER BY min(sl.logged_at) OVER (PARTITION BY sl.exercise_id), sl.exercise_id, sl.set_number`,

@@ -43,8 +43,14 @@ export default async function HistoryDetailPage({ params, searchParams }: { para
                 <input type="hidden" name="set_number" value={s.set_number} />
                 <span>Set {s.set_number}</span>
                 <input name="reps" className="field-control" defaultValue={s.reps} inputMode="numeric" aria-label={`${g.title} set ${s.set_number} reps`} />
-                <span>×</span>
-                <input name="weight" className="field-control" defaultValue={s.weight ?? ""} inputMode="decimal" placeholder="kg" aria-label={`${g.title} set ${s.set_number} weight (kg)`} />
+                {s.is_bodyweight ? (
+                  <input type="hidden" name="weight" value="0" />
+                ) : (
+                  <>
+                    <span>×</span>
+                    <input name="weight" className="field-control" defaultValue={s.weight ?? ""} inputMode="decimal" placeholder="kg" aria-label={`${g.title} set ${s.set_number} weight (kg)`} />
+                  </>
+                )}
                 <Button type="submit" variant="secondary" aria-label={`Save ${g.title} set ${s.set_number}`}>Save</Button>
               </form>
             ))}

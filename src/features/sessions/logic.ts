@@ -92,8 +92,8 @@ export function formatMinutes(ms: number) {
   return min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}` : `${min} min`;
 }
 
-// "10×20 kg", or just "10" without weight.
-export const formatSet = (v: SetValues) => (v.weight == null ? String(v.reps) : `${v.reps}×${v.weight} kg`);
+// "10×20 kg", or just "10" without weight (none or 0 kg).
+export const formatSet = (v: SetValues) => (!v.weight ? String(v.reps) : `${v.reps}×${v.weight} kg`);
 
 // Rotation A, B, C, A...: the template after the one of the latest finished session (ids in template position order).
 // No history, or that template is missing (deleted): the first template.
@@ -169,7 +169,7 @@ export type Recap = {
   sets: { reps: number; delta: Delta | null }[];
   total: number;
   totalDelta: Delta | null;
-  volume: number | null; // sum of reps × kg, null when no weight was used
+  volume: number | null; // sum of reps × kg, null when no weight was used (none or 0 kg)
   volumeDelta: Delta | null; // "+48 kg (+9%)" against last session
   newWeight: { weight: number; gain: number } | null; // assisted: the lowest assistance, gain = assistance removed
   assisted: boolean;
@@ -183,7 +183,7 @@ export function buildRecap(current: Record<number, SetValues>, lastSets: Record<
   const total = numbers.reduce((sum, n) => sum + current[n].reps, 0);
   const lastTotal = Object.values(lastSets).reduce((sum, s) => sum + s.reps, 0);
   const maxOf = (sets: SetValues[]) => sets.reduce<number | null>((m, s) => (s.weight == null ? m : Math.max(m ?? 0, s.weight)), null);
-  const volumeOf = (sets: SetValues[]) => (sets.some((x) => x.weight != null) ? round2(sets.reduce((sum, x) => sum + x.reps * (x.weight ?? 0), 0)) : null);
+  const volumeOf = (sets: SetValues[]) => (sets.some((x) => x.weight) ? round2(sets.reduce((sum, x) => sum + x.reps * (x.weight ?? 0), 0)) : null);
   const volume = assisted ? null : volumeOf(numbers.map((n) => current[n]));
   const lastVolume = assisted ? null : volumeOf(Object.values(lastSets));
   const volumeDiff = volume != null && lastVolume != null ? delta(volume, lastVolume, " kg") : null;

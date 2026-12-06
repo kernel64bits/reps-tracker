@@ -50,7 +50,7 @@ The stopwatch is computed from timestamps (`started_at`, `warmup_ended_at`), nev
   - "time to increase" banner when every set at last session's heaviest weight reached `rep_max`: "Last time: 12/12/12 at 20 kg → try 22.5 kg × 8" with **Apply** (sets weight + `rep_min`); never for exercises without weight;
   - when the last set of an exercise is validated, a toast (~3.5 s, tap to dismiss): reps per set with deltas and the total; if the heaviest weight beats last session's, a CSS-only confetti toast "New weight 22.5 kg (+2.5)" (~3 s). `prefers-reduced-motion`: text only.
 - **Assisted** exercises (counterweight machines): the logged weight is the assistance, so less is better. Deltas flip colour, the suggestion lowers assistance by one step (never below 0), the recap shows "Less assistance", and no volume. Exclusive with bodyweight.
-- **Bodyweight** exercises: reps only by default; weight is optional (added weight, left empty = none). Weight is nullable in the database.
+- **Bodyweight** exercises: reps only: the logger and history edit have no weight input, and sets are stored as 0 kg. Weight stays nullable in the database (older sets may be null; both mean no weight).
 - **Per side** exercises (par main / par jambe) are one entry per set; the note lives in the exercise description.
 - **Comment**: optional free text per exercise (stored on the set_log row), shown at the next session for that exercise (see [data model](data-model.md#comment-decision)).
 - **Save failure**: the set stays in page state and shows "Not saved, retry". No offline queue.

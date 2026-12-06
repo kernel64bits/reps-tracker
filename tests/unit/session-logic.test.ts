@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  AUTO_CLOSE_AFTER_MS, autoCloseAt, orderForStart, buildRecap, delta, formatRecap, suggestNextLoad, weightDelta, type SetValues, formatClock, lastDoneLabel, lastTimeFor, localDay, nextSet, parseSet, prefill, setKey, stepValue, stopwatch, suggestNextTemplate,
+  AUTO_CLOSE_AFTER_MS, autoCloseAt, orderForStart, buildRecap, delta, formatRecap, suggestNextLoad, weightDelta, formatSet, type SetValues, formatClock, lastDoneLabel, lastTimeFor, localDay, nextSet, parseSet, prefill, setKey, stepValue, stopwatch, suggestNextTemplate,
 } from "../../src/features/sessions/logic";
 
 const H = AUTO_CLOSE_AFTER_MS;
@@ -251,5 +251,14 @@ describe("assisted exercises (less assistance is better)", () => {
     expect(r.volume).toBeNull();
     expect(r.volumeDelta).toBeNull();
     expect(buildRecap({ 1: v(8, 35) }, { 1: v(8, 30) }, 1, true).newWeight).toBeNull();
+  });
+});
+
+describe("bodyweight sets stored as 0 kg", () => {
+  it("shows reps only and has no volume", () => {
+    expect(formatSet({ reps: 10, weight: 0 })).toBe("10");
+    const r = buildRecap({ 1: { reps: 8, weight: 0 } }, { 1: { reps: 7, weight: 0 } }, 1);
+    expect(r.volume).toBeNull();
+    expect(r.newWeight).toBeNull();
   });
 });
