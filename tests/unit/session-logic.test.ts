@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  AUTO_CLOSE_AFTER_MS, autoCloseAt, formatClock, lastDoneLabel, lastTimeFor, localDay, nextSet, parseSet, prefill, setKey, stepValue, stopwatch, suggestNextTemplate,
+  AUTO_CLOSE_AFTER_MS, autoCloseAt, buildRecap, delta, formatRecap, suggestNextLoad, type SetValues, formatClock, lastDoneLabel, lastTimeFor, localDay, nextSet, parseSet, prefill, setKey, stepValue, stopwatch, suggestNextTemplate,
 } from "../../src/features/sessions/logic";
 
 const H = AUTO_CLOSE_AFTER_MS;
@@ -126,5 +126,57 @@ describe("localDay", () => {
     const instant = Date.UTC(2026, 11, 5, 23, 30);
     expect(localDay(instant, "UTC")).toBe("2026-12-05");
     expect(localDay(instant, "Asia/Tokyo")).toBe("2026-12-06");
+  });
+});
+
+describe("delta", () => {
+  it("formats reps and weight differences", () => {
+    expect(delta(12, 11)).toEqual({ text: "+1", tone: "up" });
+    expect(delta(10, 12)).toEqual({ text: "−2", tone: "down" });
+    expect(delta(10, 10)).toEqual({ text: "=", tone: "same" });
+    expect(delta(22.5, 20, " kg")).toEqual({ text: "+2.5 kg", tone: "up" });
+    expect(delta(17.5, 20, " kg")?.text).toBe("−2.5 kg");
+  });
+  it("has no chip without data", () => {
+    expect(delta(null, 10)).toBeNull();
+    expect(delta(10, null)).toBeNull();
+  });
+});
+
+describe("suggestNextLoad", () => {
+  const sets = (...v: [number, number | null][]) => Object.fromEntries(v.map(([reps, weight], i) => [i + 1, { reps, weight }]));
+  it("suggests more weight when every set reached rep max", () => {
+    expect(suggestNextLoad(sets([12, 20], [12, 20], [12, 20]), 8, 12, 2.5)).toEqual({
+      weight: 22.5, reps: 8, text: "Last time: 12/12/12 at 20 kg → try 22.5 kg × 8",
+    });
+  });
+  it("suggests nothing when one set is below max", () => {
+    expect(suggestNextLoad(sets([12, 20], [11, 20], [12, 20]), 8, 12, 2.5)).toBeNull();
+  });
+  it("uses the heaviest weight and ignores lighter sets", () => {
+    expect(suggestNextLoad(sets([12, 20], [12, 20], [9, 17.5]), 8, 12, 2.5)?.weight).toBe(22.5);
+    expect(suggestNextLoad(sets([12, 17.5], [9, 20]), 8, 12, 2.5)).toBeNull();
+  });
+  it("suggests nothing for bodyweight without weight, or without history", () => {
+    expect(suggestNextLoad(sets([12, null], [12, null]), 8, 12, 2.5)).toBeNull();
+    expect(suggestNextLoad({}, 8, 12, 2.5)).toBeNull();
+  });
+});
+
+describe("buildRecap", () => {
+  const v = (reps: number, weight: number | null = 20): SetValues => ({ reps, weight });
+  it("compares each set and the total with last time", () => {
+    const r = buildRecap({ 1: v(12), 2: v(12), 3: v(10) }, { 1: v(11), 2: v(12), 3: v(12) }, 3);
+    expect(formatRecap(r)).toBe("12 (+1) · 12 (=) · 10 (−2) · Total 34 (−1)");
+    expect(r.newWeight).toBeNull();
+  });
+  it("flags a heavier top weight", () => {
+    const r = buildRecap({ 1: v(8, 22.5), 2: v(8, 22.5) }, { 1: v(12), 2: v(12) }, 2);
+    expect(r.newWeight).toEqual({ weight: 22.5, gain: 2.5 });
+  });
+  it("has no deltas or celebration without history", () => {
+    const r = buildRecap({ 1: v(8), 2: v(8) }, {}, 2);
+    expect(formatRecap(r)).toBe("8 · 8 · Total 16");
+    expect(r.newWeight).toBeNull();
   });
 });

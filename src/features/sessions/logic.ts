@@ -118,3 +118,62 @@ export function lastDoneLabel(lastStartedAt: number | null, now: number, timeZon
   if (days === 1) return "Last done: yesterday";
   return `Last done: ${days} days ago`;
 }
+
+// ---- Progress feedback (double progression: reach rep_max on every set, then add weight and restart at rep_min) ----
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+export type Delta = { text: string; tone: "up" | "down" | "same" };
+
+// "+1" / "−2" / "=" for reps, "+2.5 kg" / "−2.5 kg" / "=" for weight. Null without a comparison.
+export function delta(current: number | null, last: number | null, unit = ""): Delta | null {
+  if (current == null || last == null) return null;
+  const diff = round2(current - last);
+  if (diff === 0) return { text: "=", tone: "same" };
+  return { text: `${diff > 0 ? "+" : "−"}${Math.abs(diff)}${unit}`, tone: diff > 0 ? "up" : "down" };
+}
+
+export type LoadSuggestion = { weight: number; reps: number; text: string };
+
+// "Time to increase": every logged set at the heaviest weight of last session reached repMax.
+// Nothing for no history or when no weight was used (bodyweight).
+export function suggestNextLoad(lastSets: Record<number, SetValues>, repMin: number, repMax: number, weightStep: number): LoadSuggestion | null {
+  const sets = Object.keys(lastSets).map(Number).sort((a, b) => a - b).map((n) => lastSets[n]);
+  const weights = sets.flatMap((s) => (s.weight == null ? [] : [s.weight]));
+  if (weights.length === 0) return null;
+  const top = Math.max(...weights);
+  const atTop = sets.filter((s) => s.weight === top);
+  if (!atTop.every((s) => s.reps >= repMax)) return null;
+  const weight = round2(top + weightStep);
+  return { weight, reps: repMin, text: `Last time: ${atTop.map((s) => s.reps).join("/")} at ${top} kg → try ${weight} kg × ${repMin}` };
+}
+
+export type Recap = {
+  sets: { reps: number; delta: Delta | null }[];
+  total: number;
+  totalDelta: Delta | null;
+  newWeight: { weight: number; gain: number } | null;
+};
+
+// Recap of a finished exercise against the same sets last time. newWeight: heaviest weight beats last session's heaviest.
+export function buildRecap(current: Record<number, SetValues>, lastSets: Record<number, SetValues>, setCount: number): Recap {
+  const numbers = Array.from({ length: setCount }, (_, i) => i + 1).filter((n) => current[n]);
+  const hasLast = Object.keys(lastSets).length > 0;
+  const total = numbers.reduce((sum, n) => sum + current[n].reps, 0);
+  const lastTotal = Object.values(lastSets).reduce((sum, s) => sum + s.reps, 0);
+  const maxOf = (sets: SetValues[]) => sets.reduce<number | null>((m, s) => (s.weight == null ? m : Math.max(m ?? 0, s.weight)), null);
+  const top = maxOf(numbers.map((n) => current[n]));
+  const lastTop = maxOf(Object.values(lastSets));
+  return {
+    sets: numbers.map((n) => ({ reps: current[n].reps, delta: delta(current[n].reps, lastSets[n]?.reps ?? null) })),
+    total,
+    totalDelta: hasLast ? delta(total, lastTotal) : null,
+    newWeight: top != null && lastTop != null && top > lastTop ? { weight: top, gain: round2(top - lastTop) } : null,
+  };
+}
+
+// "12 (+1) · 12 (=) · 10 (−2) · Total 34 (+2)"
+export function formatRecap(r: Recap): string {
+  const part = (label: string, d: Delta | null) => (d ? `${label} (${d.text})` : label);
+  return [...r.sets.map((s) => part(String(s.reps), s.delta)), part(`Total ${r.total}`, r.totalDelta)].join(" · ");
+}

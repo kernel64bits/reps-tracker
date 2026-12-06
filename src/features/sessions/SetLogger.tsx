@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Icon } from "@/components/ui";
 import { logSet } from "./actions";
-import { formatSet, lastTimeFor, nextSet, parseSet, prefill, setKey, stepValue, type SetInputs, type SetValues } from "./logic";
+import { buildRecap, delta, formatRecap, formatSet, lastTimeFor, nextSet, parseSet, prefill, setKey, stepValue, suggestNextLoad, type Delta, type Recap, type SetInputs, type SetValues } from "./logic";
 import type { LoggedSet, PlanExercise } from "./queries";
 
 type Entry = SetValues & { failed: boolean };
@@ -30,6 +30,14 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
   });
   const [inputs, setInputs] = useState<SetInputs>(() => inputsFor(selected, entries));
   const [error, setError] = useState("");
+  const [recap, setRecap] = useState<Recap | null>(null);
+
+  // Client-only toast: closes itself (longer text first for the plain recap).
+  useEffect(() => {
+    if (!recap) return;
+    const timer = setTimeout(() => setRecap(null), recap.newWeight ? 3000 : 3500);
+    return () => clearTimeout(timer);
+  }, [recap]);
 
   const exercise = plan[selected.exercise];
 
@@ -74,6 +82,9 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
     const following = nextSet(plan, new Set(Object.keys(next)), selected);
     if (following) select(following, next);
     else select(selected, next);
+    if (Array.from({ length: exercise.sets }, (_, i) => next[setKey(exercise.id, i + 1)]).every(Boolean) && selected.set === exercise.sets) {
+      setRecap(buildRecap(currentSets(selected.exercise, next), lastTime[exercise.id] ?? {}, exercise.sets));
+    }
   }
 
   function retryFailed() {
@@ -91,11 +102,27 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
   const doneCount = (index: number) => Object.keys(currentSets(index)).length;
   const setCount = exercise.sets;
   const last = lastTimeFor(lastTime[exercise.id] ?? {}, selected.set);
+  const parsed = parseSet(inputs);
+  const suggestion = suggestNextLoad(lastTime[exercise.id] ?? {}, exercise.rep_min, exercise.rep_max, exercise.weight_step);
+  const suggestionApplied = suggestion != null && parsed?.weight === suggestion.weight && parsed.reps === suggestion.reps;
   const step = (field: "reps" | "weight", direction: 1 | -1) =>
     setInputs((prev) => ({ ...prev, [field]: stepValue(prev[field], direction, field === "reps" ? 1 : exercise.weight_step) }));
 
   return (
     <div className="logger">
+      {recap ? (
+        <button type="button" className={`recap${recap.newWeight ? " recap--new" : ""}`} role="status" onClick={() => setRecap(null)}>
+          {recap.newWeight ? (
+            <>
+              <span className="confetti" aria-hidden="true">
+                {Array.from({ length: 14 }, (_, i) => <i key={i} style={{ "--i": i } as React.CSSProperties} />)}
+              </span>
+              <strong>New weight {recap.newWeight.weight} kg (+{recap.newWeight.gain})</strong>
+            </>
+          ) : null}
+          <span>{formatRecap(recap)}</span>
+        </button>
+      ) : null}
       <p className="logger-progress" aria-live="polite">
         Exercise {selected.exercise + 1}/{plan.length} · Set {selected.set}/{setCount}
       </p>
@@ -130,10 +157,16 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
                     );
                   })}
                 </div>
+                {suggestion && !suggestionApplied ? (
+                  <div className="logger-suggest">
+                    <span>{suggestion.text}</span>
+                    <Button variant="secondary" onClick={() => setInputs({ reps: String(suggestion.reps), weight: String(suggestion.weight) })}>Apply</Button>
+                  </div>
+                ) : null}
                 <p className="logger-last">{last ? `Last time: ${formatSet(last)}` : "Last time: none"}</p>
 
-                <Stepper label="Reps" value={inputs.reps} mode="numeric" onChange={(v) => setInputs({ ...inputs, reps: v })} onStep={(d) => step("reps", d)} />
-                <Stepper label={ex.is_bodyweight ? "Added weight (kg, optional)" : "Weight (kg)"} value={inputs.weight} mode="decimal" onChange={(v) => setInputs({ ...inputs, weight: v })} onStep={(d) => step("weight", d)} />
+                <Stepper chip={delta(parsed?.reps ?? null, last?.reps ?? null)} label="Reps" value={inputs.reps} mode="numeric" onChange={(v) => setInputs({ ...inputs, reps: v })} onStep={(d) => step("reps", d)} />
+                <Stepper chip={delta(parsed?.weight ?? null, last?.weight ?? null, " kg")} label={ex.is_bodyweight ? "Added weight (kg, optional)" : "Weight (kg)"} value={inputs.weight} mode="decimal" onChange={(v) => setInputs({ ...inputs, weight: v })} onStep={(d) => step("weight", d)} />
 
                 <div className="field">
                   <label htmlFor="comment">Note for this exercise (optional)</label>
@@ -152,10 +185,10 @@ export function SetLogger({ sessionId, plan, logged, lastTime, lastComments }: S
   );
 }
 
-function Stepper({ label, value, mode, onChange, onStep }: { label: string; value: string; mode: "numeric" | "decimal"; onChange: (v: string) => void; onStep: (d: 1 | -1) => void }) {
+function Stepper({ chip, label, value, mode, onChange, onStep }: { chip: Delta | null; label: string; value: string; mode: "numeric" | "decimal"; onChange: (v: string) => void; onStep: (d: 1 | -1) => void }) {
   return (
     <div className="stepper">
-      <span className="stepper-label">{label}</span>
+      <span className="stepper-label">{label}{chip ? <b key={chip.text} className={`delta delta--${chip.tone}`}>{chip.text}</b> : null}</span>
       <div className="stepper-row">
         <button type="button" className="stepper-btn" aria-label={`Decrease ${label}`} onClick={() => onStep(-1)}><Icon name="minus" width={24} height={24} /></button>
         <input className="stepper-input" inputMode={mode} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} placeholder="-" />

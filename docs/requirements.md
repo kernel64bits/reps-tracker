@@ -45,6 +45,10 @@ The stopwatch is computed from timestamps (`started_at`, `warmup_ended_at`), nev
   - later sets in the current session: the previous set of this session (a mid-exercise weight change carries forward);
   - first time ever: reps = `rep_min`, weight empty.
 - **Inputs**: reps and weight each have large −/+ buttons (reps step 1, weight step = exercise `weight_step`) and the value is tappable to type it (`inputMode="decimal"`, kg with decimals like 2.5).
+- **Progress feedback** (double progression: reach `rep_max` on every set, then add weight and go back to `rep_min`; nothing is auto-increased). Client-only, nothing stored:
+  - delta chips next to reps and weight vs the same set last time ("+1", "−2.5 kg", "="; none without history);
+  - "time to increase" banner when every set at last session's heaviest weight reached `rep_max`: "Last time: 12/12/12 at 20 kg → try 22.5 kg × 8" with **Apply** (sets weight + `rep_min`); never for exercises without weight;
+  - when the last set of an exercise is validated, a toast (~3.5 s, tap to dismiss): reps per set with deltas and the total; if the heaviest weight beats last session's, a CSS-only confetti toast "New weight 22.5 kg (+2.5)" (~3 s). `prefers-reduced-motion`: text only.
 - **Bodyweight** exercises: reps only by default; weight is optional (added weight, left empty = none). Weight is nullable in the database.
 - **Per side** exercises (par main / par jambe) are one entry per set; the note lives in the exercise description.
 - **Comment**: optional free text per exercise (stored on the set_log row), shown at the next session for that exercise (see [data model](data-model.md#comment-decision)).
