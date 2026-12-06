@@ -18,7 +18,7 @@ Production runs on Vercel (app) and Neon (PostgreSQL), connected through the Ver
 | `DATABASE_URL` | Neon integration (pooled URL) | Application queries |
 | `DATABASE_URL_UNPOOLED` | Neon integration (direct URL) | Migrations at build time |
 | `BETTER_AUTH_SECRET` | Set by hand, sensitive | Signs and encrypts Better Auth data. Same value as the keychain item `reps-prod-auth-secret`. |
-| `BETTER_AUTH_URL` | Set by hand | `https://reps-tracker-shravanoronana.vercel.app` (change it if a custom domain is added) |
+| `BETTER_AUTH_URL` | Set by hand | `https://reps-tracker-lilac.vercel.app`, the public production domain (change it if a custom domain is added). Not the `-kernel64bits` aliases: those sit behind Vercel's own login, and a wrong value makes every sign-in fail with `403 INVALID_ORIGIN`. |
 
 The integration also adds variables the app does not use (`NEON_AUTH_*`, `NEON_DATA_API_URL`, `NEON_AI_GATEWAY_*`, `AWS_*`, `PG*`, `POSTGRES_*`). They are harmless. Never set `FEATURE_DESIGN_SYSTEM` on Vercel.
 
@@ -83,6 +83,8 @@ The Neon-owned schemas (`neon`, `neon_auth`) are never touched. The reset refuse
 ## Checks and troubleshooting
 
 - **Build fails in `db:migrate` with a connection or empty-URL error**: `DATABASE_URL_UNPOOLED` is missing for Production. Re-link the Neon integration or add it, then redeploy.
+- **Sign-in returns `403 INVALID_ORIGIN`** (check with `curl -s -X POST <url>/api/auth/sign-in/email -H 'Content-Type: application/json' -H 'Origin: <url>' -d '{"email":"x@reps.local","password":"wrong"}'`): `BETTER_AUTH_URL` does not match the URL you open. A wrong password on the right URL returns `401 INVALID_EMAIL_OR_PASSWORD`. Fix the variable, then redeploy (`vercel redeploy <deployment-url>`). Removing a variable needs a human approval: `vercel env rm <NAME> production --confirm-name <NAME>`.
+- **The user is not listed in the Neon console's Auth page**: expected. That page shows Neon's managed Auth service. This app keeps its accounts in its own `user` and `account` tables (`neondb`, schema `public`); check them in the Neon SQL editor with `select email from "user";`.
 - **Sign-in works locally but not on Vercel**: check `BETTER_AUTH_URL` matches the URL you open, and that `BETTER_AUTH_SECRET` is set for Production. Redeploy after changing a variable: a deployment keeps the variables it was built with.
 - **`admin.sh prod user` says the host is pooled**: copy the direct string from the Neon console (pooling off) and update the keychain item with `security add-generic-password -U -s reps-prod-db-url -a "$USER" -w`.
 - **The account was created but sign-in fails on prod**: confirm the printed host is the production host. The local database is the default when no prod URL is used, so check that you passed `prod`.
