@@ -16,7 +16,8 @@ export function ExerciseForm({ exercise, templateId, setCount }: { exercise: Exe
   const v = (name: string, saved: unknown) => state?.values?.[name] ?? String(saved);
 
   const field = (name: "title" | "description" | "rep_min" | "rep_max" | "weight_step" | "set_count", label: string, extra: object = {}) => (
-    <div className="field">
+    // Hidden (not removed) for bodyweight exercises so the saved value is still submitted.
+    <div className="field" hidden={name === "weight_step" && bodyweight}>
       <label htmlFor={`${uid}-${name}`}>{label}</label>
       <input
         id={`${uid}-${name}`}
@@ -41,7 +42,7 @@ export function ExerciseForm({ exercise, templateId, setCount }: { exercise: Exe
         {field("rep_min", "Recommended min reps", { inputMode: "numeric" })}
         {field("rep_max", "Recommended max reps", { inputMode: "numeric" })}
       </div>
-      {field("weight_step", bodyweight ? "Weight increment (kg, optional)" : "Weight increment (kg)", { inputMode: "decimal" })}
+      {field("weight_step", "Weight increment (kg)", { inputMode: "decimal" })}
       {field("set_count", "Sets in this session", { inputMode: "numeric" })}
       <label className="check-label">
         <input type="checkbox" name="is_bodyweight" checked={bodyweight} disabled={assisted} onChange={(e) => setBodyweight(e.target.checked)} />

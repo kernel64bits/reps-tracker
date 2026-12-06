@@ -19,11 +19,12 @@ describe("parseExercise", () => {
     expect(parseExercise(form({ weight_step: "0" })).errors.weight_step).toBeDefined();
     expect(parseExercise(form({ weight_step: "" })).errors.weight_step).toBeDefined();
   });
-  it("makes the weight step optional for a bodyweight exercise", () => {
+  it("falls back to the default weight step for a bodyweight exercise", () => {
     const { values, errors } = parseExercise(form({ weight_step: "", is_bodyweight: "on" }));
     expect(errors).toEqual({});
     expect(values.weight_step).toBe(2.5);
-    expect(parseExercise(form({ weight_step: "0", is_bodyweight: "on" })).errors.weight_step).toBeDefined();
+    expect(parseExercise(form({ weight_step: "0", is_bodyweight: "on" })).values.weight_step).toBe(2.5);
+    expect(parseExercise(form({ weight_step: "1.25", is_bodyweight: "on" })).values.weight_step).toBe(1.25);
   });
   it("rejects an exercise that is both bodyweight and assisted, but needs a step for assisted", () => {
     expect(parseExercise(form({ is_bodyweight: "on", is_assisted: "on" })).errors.is_assisted).toBeDefined();

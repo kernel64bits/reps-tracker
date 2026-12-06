@@ -136,6 +136,10 @@
   color: var(--danger);
   background: var(--danger-soft);
 }
+.field[hidden] {
+  display: none;
+}
+
 .field {
   display: grid;
   gap: 8px;
