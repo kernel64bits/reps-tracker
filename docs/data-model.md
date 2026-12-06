@@ -77,4 +77,4 @@ A nullable `comment` column on `set_log`: no extra table. The user writes the co
 
 ## Seed
 
-Migration `002_seed.sql` (idempotent) inserts the exercises and templates A and B from [requirements](requirements.md#seed-data), no logs.
+Migration `003_seed.sql` (idempotent; `002_schema.sql` creates the tables) inserts the exercises and templates A and B from [requirements](requirements.md#seed-data), no logs.

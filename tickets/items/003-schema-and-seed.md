@@ -1,6 +1,6 @@
 # 003 — Schema, migrations and seed
 
-Status: todo
+Status: done
 
 Purpose: create the tables in [data-model](../../docs/data-model.md) and the seed.
 
