@@ -75,6 +75,14 @@ Migration `007_multi_user.sql` gives all existing data to the oldest account. In
 2. Push to deploy: the build runs the migration. Check that `Applied 007_multi_user.sql` appears in the build log, then sign in and check your data.
 3. Only then create the second account with `./scripts/admin.sh prod user <login>`.
 
+## Change a password
+
+```sh
+./scripts/admin.sh prod password <login>
+```
+
+It asks for the new password twice, changes it and signs that account out on every device. Exercises, sessions and history are kept. Use `local` for the local database. No redeploy is needed.
+
 ## Reset the database
 
 To start from a clean database (same Neon project, same URLs and variables):

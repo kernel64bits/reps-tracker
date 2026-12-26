@@ -4,18 +4,20 @@
 #
 # Usage:
 #   ./scripts/admin.sh <local|prod> user <login> [name]
+#   ./scripts/admin.sh <local|prod> password <login>
 #   ./scripts/admin.sh <local|prod> reset
 #
 # local: gathers nothing. The container uses the Compose defaults (local development database).
 #
 # prod:
-#   BETTER_AUTH_SECRET  (user only) from the environment if set, else the macOS login keychain item
+#   BETTER_AUTH_SECRET  (user and password) from the environment if set, else the macOS login keychain item
 #                       "reps-prod-auth-secret", else a hidden prompt.
 #   ADMIN_DATABASE_URL  from the environment if set, else the keychain item "reps-prod-db-url",
 #                       else a hidden prompt. It must be the direct (not pooled) Neon URL.
 #   Both go to the container by name (-e NAME), so the values never appear in the process
 #   argument list. The target host and database name are printed before anything is written.
 #
+# password: changes an existing account's password (same hidden prompt) and signs it out everywhere.
 # user:  the password is read with a hidden prompt (asked twice) and passed as ADMIN_PASSWORD.
 # reset: prints a dry run (schemas, tables, row counts), then asks for confirmation (prod: type the
 #        database name; local: y) before it wipes the database and re-runs the migrations. A reset
@@ -33,9 +35,11 @@ set -euo pipefail
 usage() {
   cat >&2 <<'EOF'
 Usage: scripts/admin.sh <local|prod> user <login> [name]
+       scripts/admin.sh <local|prod> password <login>
        scripts/admin.sh <local|prod> reset
 
   user   Creates an account. The password is asked at a hidden prompt.
+  password  Changes an account's password and signs it out. Its data is kept.
   reset  Wipes the database after a dry run and a confirmation, then re-runs the migrations.
   Examples:
     scripts/admin.sh local user alex
@@ -103,12 +107,16 @@ run_in_tools() {
 }
 
 case "$subcommand" in
-  user)
-    (( $# >= 1 && $# <= 2 )) || usage
+  user | password)
+    if [[ "$subcommand" == user ]]; then
+      (( $# >= 1 && $# <= 2 )) || usage
+    else
+      (( $# == 1 )) || usage
+    fi
     login="$1"
     name="${2:-}"
 
-    read -r -s "password?Password for $login: " || true
+    read -r -s "password?New password for $login: " || true
     print >&2
     read -r -s "again?Repeat password: " || true
     print >&2
@@ -128,7 +136,9 @@ case "$subcommand" in
       env_flags+=(-e BETTER_AUTH_SECRET -e DATABASE_URL)
     fi
 
-    run_in_tools "${env_flags[@]}" tools npm run user:create -- "$login" ${name:+"$name"}
+    script=user:create
+    [[ "$subcommand" == password ]] && script=user:password
+    run_in_tools "${env_flags[@]}" tools npm run "$script" -- "$login" ${name:+"$name"}
     ;;
   reset)
     (( $# == 0 )) || usage

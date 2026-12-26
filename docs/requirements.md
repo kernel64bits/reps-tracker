@@ -5,7 +5,7 @@ reps-tracker is a personal gym rep tracker. A few accounts, each with its own da
 ## Scope
 
 - A few accounts created by the admin; each sees only its own exercises, templates, sessions and stats. A new account starts empty (the first one gets the seed data). No sharing, no roles.
-- Email + password login (Better Auth). Session cookie lasts 30 days, rolling. No sign-up page, no password reset (admin script `user:create`, re-run to reset). Passkeys later (see [ideas](ideas.md)).
+- Email + password login (Better Auth). Session cookie lasts 30 days, rolling. No sign-up page, no self-service password reset (change it with `scripts/admin.sh <local|prod> password <login>`). Passkeys later (see [ideas](ideas.md)).
 - Two separate areas: **use mode** (`/`, `/session/...`, `/history`) never edits the plan; **config mode** (`/config/...`) edits exercises and templates. Config is reachable from the nav at any time, even mid-session.
 - No offline mode, no images, no stats, no rest timer in v1.
 
