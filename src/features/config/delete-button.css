@@ -1,0 +1,15 @@
+.delete-confirm {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--danger-soft);
+}
+.delete-confirm p {
+  margin: 0;
+}
+.delete-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

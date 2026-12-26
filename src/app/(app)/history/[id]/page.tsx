@@ -1,10 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 import { Badge, Button, Card, Page } from "@/components/ui";
-import { correctComment, correctSet } from "@/features/history/actions";
+import { DeleteButton } from "@/features/config/DeleteButton";
+import { correctComment, correctSet, deleteSessionAndLeave } from "@/features/history/actions";
+import { DELETE_SESSION_WARNING } from "@/features/history/messages";
 import { getHistorySets } from "@/features/history/queries";
 import { durations, formatMinutes } from "@/features/sessions/logic";
 import { getSession } from "@/features/sessions/queries";
 import { StreakCelebration } from "@/features/stats/StreakCelebration";
+import "@/features/history/history.css";
 import "@/features/sessions/sessions.css";
 import { getPool } from "@/server/db/client";
 
@@ -63,6 +66,10 @@ export default async function HistoryDetailPage({ params, searchParams }: { para
           </div>
         ))}
       </Card>
+      <form action={deleteSessionAndLeave} className="history-delete">
+        <input type="hidden" name="session_id" value={session.id} />
+        <DeleteButton message={DELETE_SESSION_WARNING} />
+      </form>
     </Page>
   );
 }

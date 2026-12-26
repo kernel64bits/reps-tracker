@@ -35,3 +35,11 @@
   font: inherit;
   font-weight: 600;
 }
+.swipe-confirm {
+  margin: 0;
+  padding: 8px;
+}
+.history-delete {
+  display: grid;
+  margin-top: 16px;
+}

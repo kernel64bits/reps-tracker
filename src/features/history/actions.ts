@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect, RedirectType } from "next/navigation";
 import { requireSession } from "@/server/auth/session";
 import { getPool } from "@/server/db/client";
 import { parseSet } from "../sessions/logic";
@@ -33,4 +34,10 @@ export async function deleteSession(form: FormData) {
   await requireSession();
   await getPool().query("DELETE FROM workout_session WHERE id = $1", [text(form, "session_id")]);
   revalidatePath("/", "layout");
+}
+
+// From the detail page, which no longer exists afterwards: replace it so Back does not return to it.
+export async function deleteSessionAndLeave(form: FormData) {
+  await deleteSession(form);
+  redirect("/history", RedirectType.replace);
 }

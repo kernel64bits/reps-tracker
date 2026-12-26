@@ -1,17 +1,21 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { DeleteConfirm } from "../config/DeleteButton";
 import { deleteSession } from "./actions";
+import { DELETE_SESSION_WARNING } from "./messages";
 import "./history.css";
 
 const REVEAL = 88; // px, width of the delete button
 
 // Swipe left to reveal a Delete button; tap the row (or swipe right) to close it again.
+// Delete then asks for confirmation in place of the row.
 export function SwipeRow({ sessionId, children }: { sessionId: string; children: React.ReactNode }) {
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ x: number; y: number; base: number; moved: boolean } | null>(null);
   const justDragged = useRef(false);
+  const [confirming, setConfirming] = useState(false);
   const open = offset <= -REVEAL / 2;
 
   function onPointerDown(e: React.PointerEvent) {
@@ -47,12 +51,27 @@ export function SwipeRow({ sessionId, children }: { sessionId: string; children:
     }
   }
 
+  function cancel() {
+    setConfirming(false);
+    setOffset(0);
+  }
+
+  if (confirming) {
+    return (
+      <li className="swipe-row">
+        <form action={deleteSession} className="swipe-confirm">
+          <input type="hidden" name="session_id" value={sessionId} />
+          <DeleteConfirm message={DELETE_SESSION_WARNING} onCancel={cancel} />
+        </form>
+      </li>
+    );
+  }
+
   return (
     <li className="swipe-row">
-      <form action={deleteSession} className="swipe-delete">
-        <input type="hidden" name="session_id" value={sessionId} />
-        <button type="submit" tabIndex={open ? 0 : -1} aria-label="Delete session">Delete</button>
-      </form>
+      <div className="swipe-delete">
+        <button type="button" tabIndex={open ? 0 : -1} aria-label="Delete session" onClick={() => setConfirming(true)}>Delete</button>
+      </div>
       <div
         className={`swipe-content${dragging ? " swipe-content--dragging" : ""}`}
         style={{ transform: `translateX(${offset}px)` }}

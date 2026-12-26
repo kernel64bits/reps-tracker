@@ -60,7 +60,8 @@ The stopwatch is computed from timestamps (`started_at`, `warmup_ended_at`), nev
 ### History
 
 - `/history`: list of sessions (date, template, duration, status), newest first.
-- `/history/[id]`: read-only detail by exercise with sets, comments and timings. Past sets can be corrected there (edit reps/weight, comment). Nothing else is editable (no deleting sessions in v1).
+- `/history/[id]`: read-only detail by exercise with sets, comments and timings. Past sets can be corrected there (edit reps/weight, comment). Nothing else is editable.
+- A session (in progress included) can be deleted with its sets: swipe it left on `/history`, or use **Delete** at the bottom of `/history/[id]`. Both ask for confirmation.
 
 ## PWA
 

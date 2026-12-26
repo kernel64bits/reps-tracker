@@ -167,3 +167,56 @@ test("per-hand exercise: type one dumbbell, the total is stored and shown in his
   await created.getByRole("button", { name: "Confirm delete" }).click();
   await expect(page.getByText(`Session ${name}`)).toHaveCount(0);
 });
+
+test("delete a session: swipe an in-progress one in history, and a finished one from its page", async ({ page }) => {
+  test.skip(!password, "E2E_PASSWORD is required");
+  await login(page);
+  const rows = page.locator("main li");
+
+  async function startSessionA() {
+    await page.goto("/");
+    const start = page.getByRole("button", { name: "Start session A" });
+    if (!(await start.isVisible())) await page.locator("summary", { has: page.getByRole("heading", { name: "A", exact: true }) }).click();
+    await start.click();
+    await expect(page.getByRole("timer", { name: "Warmup time" })).toBeVisible();
+  }
+
+  async function swipeFirstRow() {
+    // Drag from the badge: a desktop mouse drag starting on the link would drag the link itself.
+    const box = (await rows.first().locator(".badge").boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 120, y, { steps: 10 });
+    await page.mouse.up();
+    await rows.first().getByRole("button", { name: "Delete session" }).click();
+  }
+
+  // In progress, from the list: Cancel keeps it, Confirm removes it.
+  await startSessionA();
+  await page.goto("/history");
+  await expect(rows.first()).toContainText("In progress");
+  const count = await rows.count();
+  await swipeFirstRow();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(rows).toHaveCount(count);
+  await swipeFirstRow();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "Confirm delete" }).click();
+  await expect(rows).toHaveCount(count - 1);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Resume session" })).toHaveCount(0);
+
+  // Finished, from its page.
+  await startSessionA();
+  await page.getByRole("button", { name: "Start workout" }).click();
+  await page.getByRole("button", { name: "Finish session" }).click();
+  await expect(page.getByText(/Total /)).toBeVisible();
+  const url = new URL(page.url()).pathname;
+  // Finishing may open the weekly streak celebration on top of the page; reload without it.
+  await page.goto(url);
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm delete" }).click();
+  await expect(page).toHaveURL(/\/history$/);
+  await expect(page.locator(`a[href="${url}"]`)).toHaveCount(0);
+});
