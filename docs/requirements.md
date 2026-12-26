@@ -1,10 +1,11 @@
 # Requirements
 
-reps-tracker is a personal gym rep tracker. One user, about 3 sessions a week, used mostly on a phone between sets. UI and code are in English; seeded exercise content stays in French, verbatim from the user's notes.
+reps-tracker is a personal gym rep tracker. A few accounts, each with its own data, about 3 sessions a week, used mostly on a phone between sets. UI and code are in English; seeded exercise content stays in French, verbatim from the user's notes.
 
 ## Scope
 
-- Single user. Email + password login (Better Auth). Session cookie lasts 30 days, rolling. No sign-up page, no password reset (admin script `user:create`, re-run to reset). Passkeys later (see [ideas](ideas.md)).
+- A few accounts created by the admin; each sees only its own exercises, templates, sessions and stats. A new account starts empty (the first one gets the seed data). No sharing, no roles.
+- Email + password login (Better Auth). Session cookie lasts 30 days, rolling. No sign-up page, no password reset (admin script `user:create`, re-run to reset). Passkeys later (see [ideas](ideas.md)).
 - Two separate areas: **use mode** (`/`, `/session/...`, `/history`) never edits the plan; **config mode** (`/config/...`) edits exercises and templates. Config is reachable from the nav at any time, even mid-session.
 - No offline mode, no images, no stats, no rest timer in v1.
 

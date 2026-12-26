@@ -1,11 +1,12 @@
 import type { Pool } from "pg";
 import { closeStaleSession, type Session } from "../sessions/queries";
 
-export async function listHistory(db: Pool) {
+export async function listHistory(db: Pool, userId: string) {
   await closeStaleSession(db);
   const { rows } = await db.query<Pick<Session, "id" | "template_name" | "status" | "started_at" | "ended_at">>(
     `SELECT s.id, COALESCE(t.name, s.template_name, '?') AS template_name, s.status, s.started_at, s.ended_at
-     FROM workout_session s LEFT JOIN template t ON t.id = s.template_id ORDER BY s.started_at DESC`,
+     FROM workout_session s LEFT JOIN template t ON t.id = s.template_id WHERE s.user_id = $1 ORDER BY s.started_at DESC`,
+    [userId],
   );
   return rows;
 }
@@ -13,6 +14,7 @@ export async function listHistory(db: Pool) {
 export type HistorySet = { exercise_id: string; title: string; set_number: number; reps: number; weight: number | null; comment: string | null; is_bodyweight: boolean };
 
 // Sets of a session, grouped by exercise in the order they were first logged (free order).
+// Not scoped by user: callers pass only a session id already verified as owned.
 export async function getHistorySets(db: Pool, sessionId: string) {
   const { rows } = await db.query<HistorySet>(
     `SELECT sl.exercise_id, e.title, sl.set_number, sl.reps, sl.weight_kg::float8 AS weight, sl.comment, e.is_bodyweight

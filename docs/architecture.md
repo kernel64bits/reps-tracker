@@ -10,7 +10,8 @@ flowchart TD
   Auth --> DB
 ```
 
-- Auth: Better Auth, email + password, sign-up closed, one account created by `npm run user:create`. Session cookie 30 days, rolling (`expiresIn` 30 d, `updateAge` 1 d). Every page and server action verifies the session.
+- Auth: Better Auth, email + password, sign-up closed, accounts created by `npm run user:create`. Session cookie 30 days, rolling (`expiresIn` 30 d, `updateAge` 1 d). Every page and server action verifies the session.
+- Accounts: each has its own data. The user id comes from the session, never from the client; every query and action filters by it, including ids received in a form (see [ADR 004](decisions/004-multi-user.md)).
 - Data access: plain `pg`, hand-written SQL, no ORM. SQL migrations applied once by `scripts/migrate`.
 - UI: danse-competition design system and app shell (mobile-first), trimmed. Software text in English.
 - Time: all durations computed from stored timestamps. Lazy auto-close runs in the session loader (see [requirements](requirements.md#session-flow)).

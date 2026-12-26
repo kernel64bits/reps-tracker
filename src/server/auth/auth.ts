@@ -15,7 +15,7 @@ function createAuth() {
     secret: env.BETTER_AUTH_SECRET,
     baseURL,
     trustedOrigins: [...env.BETTER_AUTH_TRUSTED_ORIGINS, ...vercelOrigins, ...(baseURL ? [baseURL] : [])],
-    // Single user: no public sign-up (accounts come from scripts/create-user.ts), no email verification, no password reset.
+    // No public sign-up (accounts come from scripts/create-user.ts), no email verification, no password reset.
     emailAndPassword: { enabled: true, disableSignUp: true, requireEmailVerification: false, minPasswordLength: 1 },
     // 30-day sessions, refreshed (rolling) at most once a day.
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },

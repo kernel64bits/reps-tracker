@@ -17,6 +17,10 @@ export async function createUser({ email, password, name }: { email: string; pas
     accountId: user.id,
     password: await ctx.password.hash(password),
   });
+  // Data without an owner (the seed of a fresh database) goes to the first account; later accounts find none and start empty.
+  for (const table of ["exercise", "template", "workout_session"]) {
+    await getPool().query(`UPDATE ${table} SET user_id = $1 WHERE user_id IS NULL`, [user.id]);
+  }
   return user;
 }
 

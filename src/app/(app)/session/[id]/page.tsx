@@ -5,11 +5,13 @@ import { getLastComments, getLastTime, getLoggedSets, getPlan, getSession } from
 import { SetLogger } from "@/features/sessions/SetLogger";
 import { Stopwatch } from "@/features/sessions/Stopwatch";
 import "@/features/sessions/sessions.css";
+import { requireSession } from "@/server/auth/session";
 import { getPool } from "@/server/db/client";
 
 export default async function SessionPage({ params }: { params: Promise<{ id: string }> }) {
+  const { user } = await requireSession();
   const db = getPool();
-  const session = await getSession(db, (await params).id);
+  const session = await getSession(db, user.id, (await params).id);
   if (!session) notFound();
   if (session.status !== "open") redirect(`/history/${session.id}`);
 

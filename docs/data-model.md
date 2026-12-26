@@ -1,6 +1,6 @@
 # Data model
 
-PostgreSQL, plain SQL migrations in `db/migrations`. Application tables in the `public` schema; ids are `uuid` (`gen_random_uuid()`), timestamps `timestamptz`. Single user, so app tables carry no `user_id`.
+PostgreSQL, plain SQL migrations in `db/migrations`. Application tables in the `public` schema; ids are `uuid` (`gen_random_uuid()`), timestamps `timestamptz`. Each account has its own data: `exercise`, `template` and `workout_session` carry a `user_id`; `template_exercise` and `set_log` belong to an account through their parent rows. Every query and action scopes by `user_id` (see [ADR 004](decisions/004-multi-user.md)).
 
 ## Auth tables
 
@@ -11,6 +11,7 @@ Owned by Better Auth (`user`, `session`, `account`, `verification`), created by 
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid pk | |
+| user_id | uuid fk -> user, null | owner (see [Ownership](#ownership-migration-007)) |
 | title | text not null | |
 | description | text not null default '' | e.g. "par main" |
 | rep_min | int not null | check `rep_min > 0` |
@@ -25,7 +26,8 @@ Owned by Better Auth (`user`, `session`, `account`, `verification`), created by 
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid pk | |
-| name | text not null unique | "A", "B", "C" |
+| user_id | uuid fk -> user, null | owner |
+| name | text not null | "A", "B", "C"; unique per `user_id` |
 | position | int not null | display order |
 
 ## template_exercise
@@ -44,13 +46,14 @@ Primary key `(template_id, exercise_id)` (an exercise appears once per template)
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid pk | |
+| user_id | uuid fk -> user, null | owner |
 | template_id | uuid fk -> template | session reads the template live |
 | status | text not null | `open`, `finished`, `auto_closed` |
 | started_at | timestamptz not null | stopwatch start (warmup begins) |
 | warmup_ended_at | timestamptz null | set by "Start workout" |
 | ended_at | timestamptz null | set when closed |
 
-Partial unique index on `(status) where status = 'open'`: at most one open session.
+Partial unique index on `user_id` where `status = 'open'`: at most one open session per account.
 
 ## set_log
 
@@ -79,6 +82,10 @@ A nullable `comment` column on `set_log`: no extra table. The user writes the co
 ## Seed
 
 Migration `003_seed.sql` (idempotent; `002_schema.sql` creates the tables) inserts the exercises and templates A and B from [requirements](requirements.md#seed-data), no logs.
+
+## Ownership (migration 007)
+
+`user_id` is nullable only for the seed: on a fresh database no account exists when the migrations run, so seed rows stay null until `createUser()` (`scripts/create-user.ts`) gives them to the first account. Every other account starts empty. On an existing database the migration gives all rows to the oldest account. Rows with a null `user_id` are visible to nobody, and app code always writes it.
 
 ## Deleting (migration 004)
 

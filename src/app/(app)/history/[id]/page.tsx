@@ -9,13 +9,15 @@ import { getSession } from "@/features/sessions/queries";
 import { StreakCelebration } from "@/features/stats/StreakCelebration";
 import "@/features/history/history.css";
 import "@/features/sessions/sessions.css";
+import { requireSession } from "@/server/auth/session";
 import { getPool } from "@/server/db/client";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export default async function HistoryDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ streak?: string }> }) {
+  const { user } = await requireSession();
   const db = getPool();
-  const session = await getSession(db, (await params).id);
+  const session = await getSession(db, user.id, (await params).id);
   if (!session) notFound();
   if (session.status === "open") redirect(`/session/${session.id}`);
   const streak = Number((await searchParams).streak);

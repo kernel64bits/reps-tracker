@@ -1,6 +1,6 @@
 # ADR 001: Lean, single-user app
 
-Status: accepted. Date: 2026-12-06.
+Status: accepted, single-user part replaced by [ADR 004](004-multi-user.md). Date: 2026-12-06.
 
 Context: personal tool, one user, phone, simplicity over completeness.
 

@@ -4,12 +4,14 @@ import { startSession } from "@/features/sessions/actions";
 import { getOpenSession, getStartChoices } from "@/features/sessions/queries";
 import { StartCard } from "@/features/sessions/StartCard";
 import "@/features/sessions/sessions.css";
+import { requireSession } from "@/server/auth/session";
 import { getPool } from "@/server/db/client";
 
 export default async function HomePage() {
+  const { user } = await requireSession();
   const db = getPool();
-  const open = await getOpenSession(db);
-  const choices = open ? null : await getStartChoices(db);
+  const open = await getOpenSession(db, user.id);
+  const choices = open ? null : await getStartChoices(db, user.id);
   return (
     <Page width="narrow">
       <h1>Reps tracker</h1>
@@ -17,6 +19,11 @@ export default async function HomePage() {
         <Card className="home-actions">
           <p>Session {open.template_name} in progress.</p>
           <LinkButton href={`/session/${open.id}`} size="large">Resume session</LinkButton>
+        </Card>
+      ) : choices!.templates.length === 0 ? (
+        <Card className="home-actions">
+          <p>No sessions yet. Create your first one to start training.</p>
+          <LinkButton href="/config" size="large">Create a session</LinkButton>
         </Card>
       ) : (
         <section className="start-list" aria-label="Start a session">

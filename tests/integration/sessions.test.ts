@@ -8,10 +8,14 @@ const url = testDatabaseUrl();
 const pool = new Pool({ connectionString: url });
 let template: string;
 let exercise: string;
+let user: string;
 
 beforeAll(async () => {
   await pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
   await migrate(url);
+  user = (await pool.query(`INSERT INTO "user" (name, email) VALUES ('x', 'x@reps.local') RETURNING id`)).rows[0].id;
+  await pool.query("UPDATE template SET user_id = $1", [user]);
+  await pool.query("UPDATE exercise SET user_id = $1", [user]);
   template = (await pool.query("SELECT id FROM template LIMIT 1")).rows[0].id;
   exercise = (await pool.query("SELECT id FROM exercise LIMIT 1")).rows[0].id;
 }, 30_000);
@@ -21,7 +25,7 @@ const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);
 
 async function session(status: string, startedMinutesAgo: number) {
   const { rows } = await pool.query(
-    "INSERT INTO workout_session (template_id, status, started_at) VALUES ($1, $2, $3) RETURNING id", [template, status, ago(startedMinutesAgo)]);
+    "INSERT INTO workout_session (user_id, template_id, status, started_at) VALUES ($1, $2, $3, $4) RETURNING id", [user, template, status, ago(startedMinutesAgo)]);
   return rows[0].id as string;
 }
 async function log(sessionId: string, n: number, reps: number, weight: number | null, minutesAgo: number, comment: string | null = null) {
@@ -40,7 +44,7 @@ it("closes a stale open session at its last set, and leaves a recent one open", 
 
   const fresh = await session("open", 90);
   await log(fresh, 1, 10, 20, 10);
-  expect((await getOpenSession(pool))?.id).toBe(fresh);
+  expect((await getOpenSession(pool, user))?.id).toBe(fresh);
 });
 
 it("closes a stale session without sets at started_at", async () => {

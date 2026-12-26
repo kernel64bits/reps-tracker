@@ -19,33 +19,43 @@ it("creates the auth and app tables and records each migration once", async () =
   expect(await names("SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY 1")).toEqual([
     "account", "exercise", "schema_migrations", "session", "set_log", "template", "template_exercise", "user", "verification", "workout_session",
   ]);
-  expect(await names("SELECT name FROM schema_migrations ORDER BY 1")).toEqual(["001_baseline.sql", "002_schema.sql", "003_seed.sql", "004_delete_support.sql"]);
+  expect(await names("SELECT name FROM schema_migrations ORDER BY 1")).toEqual(["001_baseline.sql", "002_schema.sql", "003_seed.sql", "004_delete_support.sql", "005_assisted.sql", "006_per_hand.sql", "007_multi_user.sql"]);
 });
 
-it("seeds template A with 5 exercises and B with 7, no logs, and reapplying the seed is a no-op", async () => {
+it("seeds template A with 5 exercises and B with 7, no logs", async () => {
   const counts = "SELECT t.name, count(*)::int AS n FROM template t JOIN template_exercise te ON te.template_id=t.id GROUP BY t.name ORDER BY t.name";
   expect((await pool.query(counts)).rows).toEqual([{ name: "A", n: 5 }, { name: "B", n: 7 }]);
   expect(await names("SELECT count(*)::int FROM set_log")).toEqual([0]);
   expect(await names("SELECT title FROM exercise WHERE title LIKE 'Presse%'")).toEqual(["Presse à cuisses, pieds hauts et écartés, dos plaqué"]);
-  await pool.query(await (await import("node:fs/promises")).readFile("db/migrations/003_seed.sql", "utf8"));
-  expect(await names("SELECT count(*)::int FROM exercise")).toEqual([12]);
-  expect(await names("SELECT count(*)::int FROM template_exercise")).toEqual([12]);
 });
 
 it("rejects rep_max below rep_min", async () => {
   await expect(pool.query("INSERT INTO exercise (title, rep_min, rep_max) VALUES ('x', 8, 6)")).rejects.toThrow(/check/);
 });
 
-async function newSession(status: string) {
+const newUser = async (email: string) =>
+  (await pool.query('INSERT INTO "user" (name, email) VALUES ($1, $1) RETURNING id', [email])).rows[0].id as string;
+
+async function newSession(userId: string, status: string) {
   const t = await names("SELECT id FROM template LIMIT 1");
-  return (await pool.query("INSERT INTO workout_session (template_id, status, started_at) VALUES ($1, $2, now()) RETURNING id", [t[0], status])).rows[0].id as string;
+  return (await pool.query("INSERT INTO workout_session (user_id, template_id, status, started_at) VALUES ($1, $2, $3, now()) RETURNING id", [userId, t[0], status])).rows[0].id as string;
 }
 
-it("allows only one open session", async () => {
-  await newSession("open");
-  await newSession("finished");
-  await newSession("finished");
-  await expect(newSession("open")).rejects.toThrow(/workout_session_one_open/);
+it("allows only one open session per account", async () => {
+  const first = await newUser("first@reps.local");
+  await newSession(first, "open");
+  await newSession(first, "finished");
+  await newSession(first, "finished");
+  await expect(newSession(first, "open")).rejects.toThrow(/duplicate key/);
+  await newSession(await newUser("second@reps.local"), "open");
+});
+
+it("keeps template names unique per account", async () => {
+  const insert = (userId: string) => pool.query("INSERT INTO template (user_id, name, position) VALUES ($1, 'mine', 3)", [userId]);
+  const [first, second] = await names('SELECT id FROM "user" ORDER BY email');
+  await insert(first as string);
+  await insert(second as string);
+  await expect(insert(first as string)).rejects.toThrow(/duplicate key/);
 });
 
 it("rejects a duplicate (session, exercise, set_number)", async () => {

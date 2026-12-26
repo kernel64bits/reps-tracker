@@ -4,12 +4,14 @@ import { SwipeRow } from "@/features/history/SwipeRow";
 import { listHistory } from "@/features/history/queries";
 import { durations, formatMinutes } from "@/features/sessions/logic";
 import "@/features/exercises/exercises.css";
+import { requireSession } from "@/server/auth/session";
 import { getPool } from "@/server/db/client";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export default async function HistoryPage() {
-  const sessions = await listHistory(getPool());
+  const { user } = await requireSession();
+  const sessions = await listHistory(getPool(), user.id);
   return (
     <Page width="narrow">
       <h1>History</h1>

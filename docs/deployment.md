@@ -65,6 +65,16 @@ After the first deploy has migrated the database:
 - For the local database use `./scripts/admin.sh local user <login>`. `npm run user:create -- <login> <password>` still works for CI and the e2e setup.
 - Override a keychain value for one run by exporting `BETTER_AUTH_SECRET` or `ADMIN_DATABASE_URL` in the shell first.
 
+Run it again for each further account. Only the first account gets the seed templates; the others start empty.
+
+## Adding a second account (first multi-user deploy)
+
+Migration `007_multi_user.sql` gives all existing data to the oldest account. In this order:
+
+1. In the Neon console, create a backup branch of the production branch.
+2. Push to deploy: the build runs the migration. Check that `Applied 007_multi_user.sql` appears in the build log, then sign in and check your data.
+3. Only then create the second account with `./scripts/admin.sh prod user <login>`.
+
 ## Reset the database
 
 To start from a clean database (same Neon project, same URLs and variables):
@@ -76,7 +86,7 @@ To start from a clean database (same Neon project, same URLs and variables):
 1. It prints a **dry run**: the target host and database name, then every schema with its tables and row counts. Nothing is written yet.
 2. For prod you must type the database name to confirm. For `local` you answer `y`. Anything else aborts with nothing changed.
 3. It drops the schemas in one transaction, recreates `public` and re-runs the migrations itself, so no redeploy is needed.
-4. The account is removed too: run `./scripts/admin.sh prod user <login>` afterwards.
+4. All accounts are removed too: run `./scripts/admin.sh prod user <login>` afterwards.
 
 The Neon-owned schemas (`neon`, `neon_auth`) are never touched. The reset refuses to run if an extension is installed in a schema it would drop. It uses the same keychain item (`reps-prod-db-url`) and the same pooled-URL refusal as `user`. `npm run db:reset` (dry run) and `npm run db:reset -- --yes` do the same against whatever `DATABASE_URL` points to.
 

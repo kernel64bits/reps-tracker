@@ -9,11 +9,13 @@ import { addExercise, createTemplate, deleteTemplate, moveExercise, renameTempla
 import { listConfig } from "@/features/templates/queries";
 import { TemplateNameForm } from "@/features/templates/TemplateNameForm";
 import "@/features/templates/templates.css";
+import { requireSession } from "@/server/auth/session";
 import { getPool } from "@/server/db/client";
 
 export default async function ConfigPage({ searchParams }: { searchParams: Promise<{ open?: string; exercise?: string }> }) {
   const { open, exercise: openExercise } = await searchParams;
-  const sessions = await listConfig(getPool());
+  const { user } = await requireSession();
+  const sessions = await listConfig(getPool(), user.id);
   return (
     <Page width="narrow">
       <h1>Config</h1>

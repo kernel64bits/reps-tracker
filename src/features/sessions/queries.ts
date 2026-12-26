@@ -18,6 +18,7 @@ const SESSION = `SELECT s.id, s.template_id, COALESCE(t.name, s.template_name, '
 const isUuid = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 
 // Lazy auto-close: called wherever session state is loaded (ADR 003).
+// Not scoped to a user: the rule is the same for everyone and nothing is returned.
 export async function closeStaleSession(db: Pool, now = new Date()) {
   const { rows } = await db.query<{ id: string; started_at: Date; last_logged: Date | null }>(
     `SELECT s.id, s.started_at, (SELECT max(logged_at) FROM set_log WHERE session_id = s.id) AS last_logged
@@ -31,16 +32,16 @@ export async function closeStaleSession(db: Pool, now = new Date()) {
   }
 }
 
-export async function getOpenSession(db: Pool) {
+export async function getOpenSession(db: Pool, userId: string) {
   await closeStaleSession(db);
-  const { rows } = await db.query<Session>(`${SESSION} WHERE s.status = 'open'`);
+  const { rows } = await db.query<Session>(`${SESSION} WHERE s.status = 'open' AND s.user_id = $1`, [userId]);
   return rows[0] ?? null;
 }
 
-export async function getSession(db: Pool, id: string) {
+export async function getSession(db: Pool, userId: string, id: string) {
   if (!isUuid(id)) return null;
   await closeStaleSession(db);
-  const { rows } = await db.query<Session>(`${SESSION} WHERE s.id = $1`, [id]);
+  const { rows } = await db.query<Session>(`${SESSION} WHERE s.id = $1 AND s.user_id = $2`, [id, userId]);
   return rows[0] ?? null;
 }
 
@@ -58,6 +59,7 @@ export type PlanExercise = {
 };
 
 // The template read live, in order.
+// This and the reads below are not scoped by user: callers pass only ids already verified as owned.
 export async function getPlan(db: Pool, templateId: string) {
   const { rows } = await db.query<PlanExercise>(
     `SELECT e.id, e.title, e.description, e.rep_min, e.rep_max, e.weight_step::float8 AS weight_step, e.is_bodyweight, e.is_assisted, e.is_per_hand, te.set_count AS sets
@@ -108,16 +110,18 @@ export async function getLastComments(db: Pool, exerciseIds: string[], currentSe
 }
 
 // Home screen when no session is open: templates in order, with their exercises, last-done text and the rotation suggestion.
-export async function getStartChoices(db: Pool, now = new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
-  const templates = await listTemplates(db);
+export async function getStartChoices(db: Pool, userId: string, now = new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  const templates = await listTemplates(db, userId);
   const { rows: exercises } = await db.query<{ template_id: string; title: string; set_count: number }>(
     `SELECT te.template_id, e.title, te.set_count FROM template_exercise te JOIN exercise e ON e.id = te.exercise_id
-     ORDER BY te.position, e.title`,
+     WHERE e.user_id = $1 ORDER BY te.position, e.title`,
+    [userId],
   );
   // Latest finished (non-open) session of each template.
   const { rows: lastDone } = await db.query<{ template_id: string; started_at: Date }>(
     `SELECT DISTINCT ON (template_id) template_id, started_at FROM workout_session
-     WHERE status <> 'open' ORDER BY template_id, started_at DESC`,
+     WHERE user_id = $1 AND status <> 'open' ORDER BY template_id, started_at DESC`,
+    [userId],
   );
   const latest = lastDone.reduce<{ template_id: string; started_at: Date } | null>(
     (best, r) => (!best || r.started_at > best.started_at ? r : best),

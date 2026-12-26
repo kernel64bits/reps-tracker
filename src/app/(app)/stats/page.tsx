@@ -6,6 +6,7 @@ import { getStats } from "@/features/stats/queries";
 import { RangeSwitch } from "@/features/stats/RangeSwitch";
 import { StatsChart } from "@/features/stats/StatsChart";
 import "@/features/stats/stats.css";
+import { requireSession } from "@/server/auth/session";
 import { getPool } from "@/server/db/client";
 
 const weekFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -30,7 +31,8 @@ function Tile({ label, value, delta, previousLabel }: { label: string; value: st
 
 export default async function StatsPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   const range: RangeKey = parseRange((await searchParams).range);
-  const { range: stats, streak } = await getStats(getPool(), range);
+  const { user } = await requireSession();
+  const { range: stats, streak } = await getStats(getPool(), user.id, range);
   const { label, days } = RANGES[range];
   const previousLabel = `previous ${label}`;
   const thisWeek = streak.weeks[streak.weeks.length - 1];
@@ -60,7 +62,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
           ))}
         </ol>
         <p className="field-hint">
-          This week: {thisWeek.done}/{thisWeek.total} sessions{thisWeek.complete ? " · complete" : ""}
+          {thisWeek.total === 0 ? "No sessions set up yet." : `This week: ${thisWeek.done}/${thisWeek.total} sessions${thisWeek.complete ? " · complete" : ""}`}
         </p>
       </Card>
 

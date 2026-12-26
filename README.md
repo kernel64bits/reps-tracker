@@ -1,6 +1,6 @@
 # Reps tracker
 
-A single-user gym rep-tracking app. Next.js, plain `pg`, PostgreSQL, Better Auth (email and password, no public sign-up). Runs locally in Docker; Vercel and Neon later.
+A gym rep-tracking app where each account has its own data. Next.js, plain `pg`, PostgreSQL, Better Auth (email and password, no public sign-up). Runs locally in Docker; Vercel and Neon later.
 
 ## Try it locally
 
@@ -10,7 +10,7 @@ Needs Docker with Compose.
 docker compose up --build        # app on http://localhost:3000 (migrations and seed run automatically)
 ```
 
-In a second terminal, create the one account (sign-up is disabled; any non-empty password is accepted):
+In a second terminal, create an account (sign-up is disabled; any non-empty password is accepted; the first account gets the seed sessions A and B, later ones start empty):
 
 ```sh
 docker compose exec app npm run user:create -- you 'any-password'

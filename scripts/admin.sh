@@ -1,6 +1,6 @@
 #!/usr/bin/env zsh
 # Host wrapper for admin commands. Runs on the macOS host (zsh) and starts the work in the `tools`
-# container. Pattern borrowed from danse-competition/scripts/admin.sh, trimmed for a single-user app.
+# container. Pattern borrowed from danse-competition/scripts/admin.sh, trimmed for this app.
 #
 # Usage:
 #   ./scripts/admin.sh <local|prod> user <login> [name]
@@ -19,7 +19,7 @@
 # user:  the password is read with a hidden prompt (asked twice) and passed as ADMIN_PASSWORD.
 # reset: prints a dry run (schemas, tables, row counts), then asks for confirmation (prod: type the
 #        database name; local: y) before it wipes the database and re-runs the migrations. A reset
-#        removes the account too: run `user` again afterwards.
+#        removes all accounts too: run `user` again afterwards.
 #
 # Keychain items (created once on the Mac; type the value at the prompt, never in the command
 # line, a file or Git). See docs/deployment.md.
@@ -153,7 +153,7 @@ case "$subcommand" in
     fi
 
     run_in_tools "${env_flags[@]}" tools npm run db:reset -- --yes
-    echo "Done. The account was removed: run ./scripts/admin.sh $target user <login>" >&2
+    echo "Done. All accounts were removed: run ./scripts/admin.sh $target user <login>" >&2
     ;;
   *)
     usage
